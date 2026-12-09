@@ -1,0 +1,13 @@
+# The vendor's firmware and everything derived from it stay out of this
+# repository. tools/unpack.py regenerates all of it from a file you download
+# yourself.
+/firmware/
+/unpacked/
+
+# Ghidra's project database embeds the vendor's binary; decompiler output and
+# string dumps are derived from it.
+/ghidra/
+/notes/decomp/
+/notes/main_app.strings.txt
+
+__pycache__/
