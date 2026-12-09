@@ -12,6 +12,30 @@ This is an independent project. It is not affiliated with, or endorsed by,
 Avocent or Vertiv, whose trademarks are used only to say what hardware this is
 about.
 
+## Why not just use PiKVM?
+
+For a handful of machines, do: buy a PiKVM and stop reading. With its own
+[Switch](https://docs.pikvm.org/switch/) it reaches 20 hosts, four per unit
+and up to five units chained. This project is for the cases where the old
+switch still has the better hardware:
+
+- **Cabling.** One CAT5 run per server carries video, keyboard and mouse, and
+  the module at the far end is powered by the server. The alternative is an
+  HDMI cable and a USB cable per host, all of them reaching the switch.
+- **Density.** Sixteen ports in 1U, already rack-mounted.
+- **VGA.** Plenty of servers still have nothing else on the back, and each
+  would need a VGA-to-HDMI converter in front of a PiKVM.
+- **A module per server.** Each one keeps a keyboard, mouse and monitor
+  present for its server whether or not that port is selected, so nothing
+  hot-plugs when you switch.
+- **Three consoles.** Two remote sessions and a local one, on different
+  servers at the same time, from one box.
+- **It already exists.** These switches and their modules are cheap second
+  hand, and otherwise headed for scrap.
+
+What it will not give you is PiKVM's picture: the video path is analog VGA,
+with the resolutions of its era.
+
 ## Status
 
 Firmware analysis only; nothing has been tried on hardware yet. So far:
