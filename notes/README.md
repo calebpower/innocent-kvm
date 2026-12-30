@@ -15,7 +15,7 @@ Nothing has been checked on hardware.
 | 0x40 | 0x60 | header, magic `beef1111`: a table of (offset, size, checksum) for the three parts, then the version string |
 | 0xa0 | 0x113748 | boot wrapper (magic `feedbeef`, "Avocent DS Appliance") with a gzip kernel at file offset 0x5b1f |
 | 0x1137e8 | 0x6c7000 | root filesystem: cramfs, big-endian, old format |
-| 0x7da7e8 | 0x40000 | "Atlantis 207 ROM Monitor 3.0.0.0 (12/9/05)", the bootloader |
+| 0x7da7e8 | 0x40000 | "Atlantis 207 ROM Monitor 3.0.0.0 (12/9/05)", the boot monitor; see [boot-and-recovery.md](boot-and-recovery.md) |
 | 0x81a7e8 | 0x18 | trailer, `000-000` |
 
 `tools/unpack.py` reproduces all of this. Unpacked copies: `unpacked/parts/` (the three parts and the inflated kernel),
@@ -33,6 +33,10 @@ Nothing has been checked on hardware.
   drivers. Assertion strings name its source files: `RIP_Task.c`,
   `hal/video_switch.c`, `DSR_SW.c`, `user_mod.c`, `ACFtoOSD.c`, `oscr_scrns.c`.
 - Settings live in a JFFS2 partition, `/dev/mtdblock0` on `/mnt/jffs`.
+- Flash is 16 MB at 0xFF000000: root filesystem first, the kernel wrapper
+  after it, settings at 0xFFE00000, the boot monitor at 0xFFF80000. The layout,
+  how an update is applied and how a unit with a bad image recovers are in
+  [boot-and-recovery.md](boot-and-recovery.md).
 - Serial: there are three serial paths. `inittab` respawns `/bin/sh` on
   `ttyS0` with no login, and that port also carries `main_app`'s debug output;
   where it comes out on the board is not known. `ttyS1` is the modem port
