@@ -57,6 +57,14 @@ class Builders(unittest.TestCase):
         self.assertEqual(avsp.key_packet(0x20, True)[4:12], bytes.fromhex("0200 0010 0100 0020"))
         self.assertEqual(avsp.key_packet(0xE1, False)[8:12], bytes.fromhex("0101 00e1"))
 
+    def test_mouse_packets(self):
+        absolute = avsp.mouse_packet(avsp.MOUSE_ABSOLUTE, 1 | 4, 640, 480)
+        self.assertEqual(absolute[4:], bytes.fromhex("0201 0010 00 05 0280 01e0 0000"))
+        relative = avsp.mouse_packet(avsp.MOUSE_RELATIVE, 0, -3, 5, wheel=-1)
+        self.assertEqual(relative[4:], bytes.fromhex("0209 0010 00 00 fffd 0005 ffff"))
+        with self.assertRaises(avsp.AvspError):
+            avsp.mouse_packet(avsp.KEYBOARD, 0, 0, 0)
+
     def test_split_header(self):
         self.assertEqual(avsp.split_header(b"BEEF" + bytes.fromhex("8300 0071")), (0x8300, 113))
         with self.assertRaises(avsp.AvspError):

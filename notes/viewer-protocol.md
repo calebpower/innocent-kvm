@@ -100,6 +100,21 @@ sends the viewer's set minus two redundant queries, and that works.
 A later input resolution means the server changed mode: send the display area
 again.
 
+### When the login is refused
+
+The status byte says why. Seen on the unit:
+
+| Status | Meaning (the name is read from the viewer) | When it was seen |
+|---|---|---|
+| 0 | accepted | |
+| 5 | channel not found | a port with no module, or with a module that is offline |
+| 6 | in use, and the caller may take it over | a second session to a port that already has one, by the same user |
+
+Read: 1 and 2 are a wrong user name and a wrong password, 4 is in use, 8 is
+all channels in use, and there are further codes for sharing, exclusive use
+and lock-out. After a refusal the switch expects a new connection; there is no
+second try on the same one.
+
 To end, send `0x030E` with a zero byte (stop video), wait a moment, and close
 both connections. There is no logout message.
 
@@ -129,7 +144,8 @@ with `0x8100` (bit 0 Scroll Lock, bit 1 Num Lock, bit 2 Caps Lock).
 
 ## Mouse
 
-Read, not yet tried on the unit.
+Seen: the switch accepts both forms and acknowledges every message. What the
+server's pointer then does has not been watched.
 
 | Type | Offset 9 | Offset 10 | Offset 12 | Offset 14 |
 |---|---|---|---|---|
@@ -138,7 +154,13 @@ Read, not yet tried on the unit.
 
 Buttons: left 1, right 2, middle 4, then 8 and 16. Absolute positions are in
 pixels of the server's resolution. The switch acknowledges mouse messages with
-`0x8101`, and the viewer holds back once 50 are unacknowledged.
+`0x8101`, whose byte at offset 8 counts how many it is acknowledging: twenty
+relative movements sent 50 ms apart came back as 5, 5, 5, 4 and 1. The viewer
+holds back once 50 are unacknowledged (read).
+
+The common USB module's firmware has no absolute-position message
+([module-firmware.md](module-firmware.md)), so for that module the switch must
+turn absolute positions into movements itself.
 
 ## Video
 
@@ -206,7 +228,10 @@ Read from the viewer and not exercised:
 ## What is not known
 
 - Whether a second session to another port works at the same time as the
-  first. The unit has two digitizers, so it should.
+  first. The unit has two digitizers, so it should, but it could not be tried:
+  it needs two ports with live servers, and the test unit had one.
+- Sharing one port between two sessions. A plain second login is refused
+  (status 6); the viewer has a separate share request that was not tried.
 - How long an idle session survives, with and without heartbeats.
 - What the switch does with absolute mouse positions; the alignment and
   acceleration messages suggest it converts them to relative movement.

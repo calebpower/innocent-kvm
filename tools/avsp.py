@@ -37,6 +37,7 @@ MOUSE_ABSOLUTE = 0x0201
 MOUSE_ALIGN = 0x0202
 LED_STATUS_REQUEST = 0x0204
 MOUSE_RELATIVE = 0x0209
+MOUSE_ACKNOWLEDGE = 0x8101
 MOUSE_SYNC = 0x020B
 VIDEO_SETUP_REQUEST = 0x0300
 VIDEO_REFRESH = 0x0301
@@ -143,6 +144,15 @@ def key_packet(usage, down):
     return command(KEYBOARD, bytes([1, 0 if down else 1]) + struct.pack(">H", usage))
 
 
+def mouse_packet(kind, buttons, x, y, wheel=0):
+    """A mouse message. `kind` is MOUSE_ABSOLUTE (x, y in pixels of the server's
+    screen) or MOUSE_RELATIVE (x, y are movements). Buttons: left 1, right 2,
+    middle 4, then 8 and 16."""
+    if kind not in (MOUSE_ABSOLUTE, MOUSE_RELATIVE):
+        raise AvspError("not a mouse message type")
+    return command(kind, bytes([0, buttons & 0x1F]) + struct.pack(">hhh", x, y, wheel))
+
+
 def split_header(header):
     """(kind, total_length) from an 8-byte packet header."""
     kind, length = struct.unpack(">HH", header[4:8])
@@ -191,6 +201,8 @@ class Session:
         self.decoder = Dvc15()
         self.resolution = None
         self.error = None
+        self.on_message = None      # called with (type, payload) for every message from the switch
+        self.video_packets = 0
         self._send_lock = threading.Lock()
         self._last_sent = time.monotonic()
         self._running = True
@@ -241,6 +253,8 @@ class Session:
                 if time.monotonic() - self._last_sent > HEARTBEAT_AFTER:
                     self.send(HEARTBEAT)
                 continue
+            if self.on_message:
+                self.on_message(kind, payload)
             if kind in (INPUT_RESOLUTION, INPUT_RESOLUTION_WITH_MODE):
                 first = self.resolution is None
                 self.resolution = struct.unpack(">HH", payload[0:4])
@@ -261,6 +275,7 @@ class Session:
                 continue
             _, length = split_header(header)
             body = _read_exactly(self._video, length - 8)
+            self.video_packets += 1
             if header[5] == VIDEO_DVC15:
                 self.decoder.packet(body)
             self._video.sendall(video_confirm_packet(1))    # video stops without these
@@ -277,6 +292,11 @@ class Session:
     def key(self, usage, down):
         with self._send_lock:
             self._session.sendall(key_packet(usage, down))
+            self._last_sent = time.monotonic()
+
+    def mouse(self, kind, x, y, buttons=0, wheel=0):
+        with self._send_lock:
+            self._session.sendall(mouse_packet(kind, buttons, x, y, wheel))
             self._last_sent = time.monotonic()
 
     def tap(self, usage, shift=False):
