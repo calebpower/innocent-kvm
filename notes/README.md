@@ -1,7 +1,9 @@
-# Avocent DSR2020: firmware notes
+# Avocent DSR2020: notes
 
-Goal: keep the 16-port analog matrix and the IQ-module (dongle) ports, and
-replace the old Java-era digital side with something modern (PiKVM or similar).
+What is being built and why: [design.md](design.md). How the switch's own
+remote sessions work, which is what the design rests on:
+[viewer-protocol.md](viewer-protocol.md). The rest of this page, and the files
+it links to, describe the firmware and the hardware underneath.
 
 Everything here comes from firmware 3.7.1.23 (`firmware/dsr_x020_3.7.1.23.fl`,
 sha256 `1b2c6510…531e0e25`), read by file structure, text strings and Ghidra decompilation of `main_app`.

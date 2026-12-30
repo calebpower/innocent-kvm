@@ -1,0 +1,145 @@
+# Design
+
+What this project is building, and why. This is the current answer to "decide
+the architecture" (issue #18). It records decisions with their dates, so that a
+later change of mind can see what it is changing.
+
+## What it is for
+
+- **Reuse the hardware.** The switch's 16-port matrix, its two digitizers, its
+  server modules and its CAT5 cabling are the reason to bother. The hardware
+  matters more than the software that came with it.
+- **Reach it from a browser.** HTML5 and nothing else: no Java, no plugins, no
+  client to install.
+- **Do what PiKVM does**, in our own code. PiKVM's functions are the yardstick
+  (screen, keyboard, mouse, and the conveniences around them), not its codebase.
+- **Add as little as possible.** The best outcome needs no hardware beyond the
+  switch. A small microcontroller is acceptable if that turns out impossible.
+- **For one owner, documented for others.** It is built for a single unit, and
+  written up so that someone else with the same switch can repeat it.
+
+## The shape
+
+    browser                            the switch
+    +---------------------------+      +----------------------------------+
+    | the page                  |      | bridge: relays bytes, knows      |
+    |   screen: video decoder   | <--> | nothing                          |
+    |   keyboard, mouse, ports  |      |        |                         |
+    |   session adapter         |      | the vendor's program (for now)   |
+    +---------------------------+      +----------------------------------+
+
+**The page does the work; the bridge does none.**
+
+A browser cannot open the kind of connection the switch expects, so something
+has to relay bytes between the two. That relay is the bridge. It does not log
+in, does not decrypt and does not understand video. Everything that needs
+understanding happens in the page.
+
+The reason for the split: whatever sits between the browser and the switch has
+to be rebuilt when it moves onto the switch itself, and whatever runs in the
+browser does not. So the part that moves is made as small as it can be.
+
+A consequence worth having: the switch's password travels from the browser to
+the switch inside the switch's own encryption. The bridge never sees it.
+
+### The page has three layers
+
+| Layer | Depends on | If the vendor's program is replaced |
+|---|---|---|
+| Screen: decoding the video and drawing it | the encoding produced by the switch's video FPGA, which is hardware | stays |
+| Interface: keyboard, mouse, the list of ports, everything the user touches | nothing of the vendor's | stays |
+| Session adapter: logging in, and the format of each message | the vendor's program | replaced, or kept if a replacement speaks the same messages |
+
+The seams between these are the point. The vendor's program is treated as
+replaceable: if it proves brittle, it goes, and only the smallest layer of the
+page goes with it.
+
+### The bridge
+
+- Relays bytes between a browser connection (a WebSocket) and the two ports the
+  switch's sessions use (2068 and 8192).
+- Written in plain C with no dependencies, from the first version, because of
+  where it has to end up: the switch runs Linux 2.4 with a C library from 2003,
+  has no scripting language, and its 16 MB of flash holds a 15 MB image.
+- The same program in both stages below. Only the address it relays to changes.
+
+## Two stages
+
+| Stage | Where the bridge runs | Needs |
+|---|---|---|
+| 1 | any machine on the same network | nothing more than is known today |
+| 2 | on the switch | a way to install a program on it |
+
+Stage 1 is not a detour. The page, which is most of the work, is the same in
+both, and stage 1 is where it gets written and used.
+
+Stage 2 depends on getting onto the switch safely, in this order
+([boot-and-recovery.md](boot-and-recovery.md), [console-and-debug.md](console-and-debug.md)):
+
+1. find the processor's second serial port on the board; it carries the boot
+   monitor's menu and a root shell
+2. back up the flash, above all its top 256 KB, which exists in no firmware file
+3. only then install anything
+
+If the bridge does not fit on the switch, it stays on another machine. The page
+is unaffected.
+
+## What stays the vendor's
+
+- **The FPGA images.** They digitize and compress the video, run the serial
+  ports and draw the on-screen menu. Replacing them is a project of its own and
+  is not planned. They are loaded from the user's own copy of the firmware.
+- **The kernel and its four drivers.** Linux dropped this processor family in
+  version 6.11, and the drivers exist only as binaries for the old kernel.
+- **The vendor's program**, for now. The bridge runs beside it. It is the first
+  candidate for replacement, and what is needed to replace it (the video matrix,
+  the module link and its messages) is already written up in these notes.
+
+## What this does not solve
+
+- **Servers without VGA.** The whole system carries analog video. The cheap
+  answer to try first is an HDMI-to-VGA adapter in front of an ordinary module.
+  Digital modules exist for the vendor's newer switches; whether any works
+  with this one is not known. Building a module is possible on the data side
+  and unknown on the video side: see [module-firmware.md](module-firmware.md).
+- **Picture quality.** It is what the switch's digitizers produce.
+
+## Decisions
+
+| Date | Decision |
+|---|---|
+| 2026-12-09 | Open source; nothing of the vendor's in the repository. |
+| 2026-12-29 | Speak the switch's own session protocol instead of capturing its analog video. It was shown to work on a real unit ([viewer-protocol.md](viewer-protocol.md)). |
+| 2026-12-29 | Our own code, matching what PiKVM does. PiKVM itself is not required. |
+| 2026-12-29 | The page does the work and the bridge only relays, so that nothing is thrown away when the bridge moves onto the switch. |
+| 2026-12-29 | The vendor's program stays for now and is treated as replaceable. The hardware is what is being kept. |
+
+## What changed since the first plan
+
+The plan of 2026-12-09 expected to throw away the switch's digital side and
+take analog video from the matrix into a PiKVM. Two of its assumptions turned
+out wrong:
+
+- "The video compression is the part we are replacing anyway." It is the part
+  worth keeping: it works, and its output can be decoded in a few hundred lines.
+- "The original processor is too weak to be useful." It is too weak for a modern
+  stack, but relaying bytes asks almost nothing of it.
+
+The three shapes that plan listed (a PiKVM on the local console, tapping the
+matrix outputs, keeping the board as controller under our own program) are
+still open as fallbacks, most likely for picture quality.
+
+## Checked so far
+
+- A client of our own logs in, shows a port's screen and types on it
+  (`tools/avsp.py`), on a DSR2020 running application 03.07.01.18.
+- The encryption the switch insists on (TLS 1.0) can be done in JavaScript: a
+  pure-JavaScript library completed the handshake in about 150 ms and the login
+  was accepted. This is what lets the bridge stay ignorant.
+
+## Not yet checked
+
+- The mouse, two sessions at once, and a session held open for a long time.
+- Whether the bridge fits in the switch's free flash, and whether a program
+  built for it runs.
+- Decoding the video in a browser at a usable rate.

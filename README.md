@@ -46,8 +46,10 @@ types on it, with no Java and no vendor code. See
     python3 tools/avsp.py 192.168.1.182 15 screenshot port15.png
     python3 tools/avsp.py 192.168.1.182 15 type 'uname -a'
 
-That leaves the switch as it is and replaces only its viewer. Whether that is
-the end of it, or a step towards replacing more, is still open.
+The plan from here is a web page that does all the work in the browser, and a
+small relay that can later run on the switch itself, so that nothing but the
+switch is needed. [notes/design.md](notes/design.md) says what is being built,
+why, and what was decided when.
 
 Beyond that, firmware analysis:
 
