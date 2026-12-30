@@ -50,8 +50,11 @@ Nothing has been checked on hardware.
   | uart | 173,272 | 0x40000000 | 0x0141C093: Spartan-3 XC3S400, same caveat |
   | oscar | 97,652 | 0x20000000 | not read yet |
 
-  GPIO is the 405EP's own, at 0xEF600700. A "Matrix FPGA" is mentioned in a
-  string but nothing loads it, so it may be a fixed part. To confirm on the board.
+  GPIO is the 405EP's own, at 0xEF600700. The "Matrix FPGA" named in a string
+  is most likely the UART FPGA under its on-screen name: the version screen
+  fills that line from the UART FPGA's version register. The video matrix
+  itself is a separate crosspoint part that the UART FPGA drives; see
+  [video-matrix.md](video-matrix.md).
 
 ## subsys.bin: what the switch flashes into other things
 
@@ -87,6 +90,9 @@ big-endian, at physical 0x40000000:
 | `port*8 + 4` | interrupt enable: bit 0 receive, bit 3 transmit |
 | `port*8 + 6` | interrupt identity (only printed in an error path) |
 | `0x320…` | a second, 2-channel block used by `bvComm` (not looked at) |
+| `0x340`, `0x342` | the video matrix: one byte per write, register in the high four bits ([video-matrix.md](video-matrix.md)) |
+| `0x344` | video options: gain adjustment, background blocking, sync-on-green |
+| `0x350`, `0x352` | two more matrix parts, unused on these models |
 | `0x3a0` | FPGA version |
 | `0x3c0` | which ports have an interrupt pending, one bit per port (16) |
 | `0x3c2` | written with 0x9c at start-up: the frame-trailer byte |
@@ -126,6 +132,6 @@ of the framing that an earlier version of this page had wrong.
 1. The link's electrical layer: which pairs of the RJ45, what levels, what bit rate.
 2. Whether `ttyS0` is reachable on a header, and whether telnet answers.
 3. Which microcontroller the IQ modules use.
-4. How the video matrix is switched (`hal/video_switch.c`), and what the
-   "Matrix FPGA" is.
-5. The BDTP header and the messages carried in it.
+4. The video matrix chip's part number, and which of its outputs goes to which
+   digitizer and to the local console. What to write to switch it is known.
+5. The messages carried in BDTP frames.
