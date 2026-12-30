@@ -124,6 +124,10 @@ What is inside a frame (header, addresses, acknowledgements, polling and
 address assignment) is in [bdtp.md](bdtp.md), which also corrects two details
 of the framing that an earlier version of this page had wrong.
 
+The messages carried in those frames (keyboard, mouse, keyboard lights, module
+information, selecting a channel, and the upgrade messages to stay away from)
+are in [module-messages.md](module-messages.md).
+
 ## Dongle side
 
 - Images 00 to 09 in `subsys.bin`. The Eudora images write to special-function
@@ -137,4 +141,6 @@ of the framing that an earlier version of this page had wrong.
 3. Which microcontroller the IQ modules use.
 4. The video matrix chip's part number, and which of its outputs goes to which
    digitizer and to the local console. What to write to switch it is known.
-5. The messages carried in BDTP frames.
+5. The messages carried in BDTP frames are in [module-messages.md](module-messages.md),
+   read from the switch's side only. A capture of one module starting up
+   would settle the tick length and which messages a module insists on.
