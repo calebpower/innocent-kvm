@@ -33,11 +33,14 @@ Nothing has been checked on hardware.
   drivers. Assertion strings name its source files: `RIP_Task.c`,
   `hal/video_switch.c`, `DSR_SW.c`, `user_mod.c`, `ACFtoOSD.c`, `oscr_scrns.c`.
 - Settings live in a JFFS2 partition, `/dev/mtdblock0` on `/mnt/jffs`.
-- Serial: `inittab` respawns `/bin/sh` on `ttyS0` with no login; `main_app`
-  opens `ttyS1`, and `avogetty` runs for the modem. Guess: `ttyS0` is an internal
-  debug header and `ttyS1` the rear setup port. To check on the board.
-- Network: `inetd.conf` has telnet enabled, as root. Not known whether the
-  running unit blocks it.
+- Serial: there are three serial paths. `inittab` respawns `/bin/sh` on
+  `ttyS0` with no login, and that port also carries `main_app`'s debug output;
+  where it comes out on the board is not known. `ttyS1` is the modem port
+  (`avogetty`, then `pppd`). The rear SETUP port is neither: it is a UART
+  inside the UART FPGA that `main_app` drives itself, and it only ever shows
+  the setup menu. See [console-and-debug.md](console-and-debug.md).
+- Network: no telnet and no SSH. `inetd.conf` lists telnet, but the image has
+  no `inetd` and no telnet daemon, and a real unit has port 23 closed.
 - FPGAs: three Xilinx images are embedded in `main_app` and loaded at every
   boot by the function at `0x10046a5c`. A file named `videofpga.hx`,
   `oscarfpga.hx` or `uartfpga.hx` in the working directory overrides the
@@ -89,7 +92,7 @@ big-endian, at physical 0x40000000:
 | `port*8 + 2` | status: bit 0 set = nothing received; bit 5 set = transmitter full |
 | `port*8 + 4` | interrupt enable: bit 0 receive, bit 3 transmit |
 | `port*8 + 6` | interrupt identity (only printed in an error path) |
-| `0x320…` | a second, 2-channel block used by `bvComm` (not looked at) |
+| `0x320…` | a second UART block with two channels: the rear SETUP port and the power-unit port; bit rates at `0x334` |
 | `0x340`, `0x342` | the video matrix: one byte per write, register in the high four bits ([video-matrix.md](video-matrix.md)) |
 | `0x344` | video options: gain adjustment, background blocking, sync-on-green |
 | `0x350`, `0x352` | two more matrix parts, unused on these models |
@@ -130,7 +133,7 @@ of the framing that an earlier version of this page had wrong.
 ## Open questions
 
 1. The link's electrical layer: which pairs of the RJ45, what levels, what bit rate.
-2. Whether `ttyS0` is reachable on a header, and whether telnet answers.
+2. Where `ttyS0` comes out on the board, and at what bit rate.
 3. Which microcontroller the IQ modules use.
 4. The video matrix chip's part number, and which of its outputs goes to which
    digitizer and to the local console. What to write to switch it is known.
