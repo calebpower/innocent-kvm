@@ -5,12 +5,12 @@ other subsystems) into its parts.
 
 Layout, all big-endian:
     0x00  u32  length of what follows the first 6 bytes
-    0x04  u16  checksum (not yet identified)
+    0x04  u16  checksum over everything from 0x06 (see verify_checksums.py)
     0x10  u32  number of images, n
     0x14  u32  x n: offset of each image
 Each image:
     +0  u32  length of the image, counted from +6
-    +4  u16  checksum (not yet identified)
+    +4  u16  checksum over the image from +6 (see verify_checksums.py)
     +6  u16  flags (0x0000, or 0x0200 on the newer images)
     +8  u16  kind  (0x3c8e application, 0x3cad boot; 0x3cac and 0x3cae seen too)
     +10 u16  target id (which module or subsystem it is for)

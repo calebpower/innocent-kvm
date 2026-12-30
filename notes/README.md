@@ -80,7 +80,8 @@ splits the file (format documented in the script) into `unpacked/subsys/`:
 | 12, 13 | 001b | ARM code (vector table of `ldr pc`), "Pacer" boot and app |
 | 14 | 001a | probably another bitstream |
 
-The 16-bit checksums in both headers are not identified yet.
+The checksums here and in the firmware file are identified in
+[checksums.md](checksums.md); `tools/verify_checksums.py` checks them all.
 
 ## Dongle link, switch side (from decompiling `main_app`)
 

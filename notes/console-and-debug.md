@@ -382,13 +382,18 @@ The loader (`0x10035a08`, "flashLoadProcess"):
 3. Shows current and downloaded version. The console only warns when they are
    equal. A version compare exists (`0x10036ee0`) but the console path does not
    use it to refuse a downgrade.
-4. Burns (`0x10036494` calling `0x100365ec` and `0x10036964`): checksums,
-   erase, write, verify, optional boot monitor update. Left to the analysts of
-   the flash layout and checksums.
+4. Burns (`0x10036494` calling `0x100365ec` and `0x10036964`): erase, write,
+   optional boot monitor update. The two analyses that read these functions
+   ([boot-and-recovery.md](boot-and-recovery.md), [checksums.md](checksums.md))
+   found that the kernel and root filesystem checksums are **not** checked
+   before flashing; only the boot monitor part's is, and only when it is about
+   to be written. The checksums are verified by the boot monitor at the next
+   start.
 
-In the functions I read there is no call into any signature or hash-with-key
-check: the gate is the header fields and the checksums. Not confirmed: I did
-not read `0x100365ec` and `0x10036964` line by line.
+There is no signature or keyed hash anywhere: the gate on this path is the
+header fields. A file with a wrong checksum is written to flash and then
+refused at boot, which is why the boot monitor's console matters before any
+modified image is tried.
 
 Two details checked because they looked like injection points, both negative:
 
