@@ -100,8 +100,9 @@ It is not known yet.
 
     9B  <header and payload>  <checksum>  9C
 
-- `9B` leader, `9C` trailer, `9A` escape. A data byte equal to 9A, 9B or 9C is
-  sent as `9A` followed by the byte plus 0x66 (so `9A 00`, `9A 01`, `9A 02`).
+- `9B` leader, `9C` trailer, `9A` escape. A data byte equal to 9A, 9B, 9C or 9D
+  is sent as `9A` followed by the byte plus 0x66 (so `9A 00` to `9A 03`). An
+  escaped checksum byte is the exception: it follows the `9A` as 0x66 to 0x69.
 - Checksum: the 8-bit sum of everything from the leader to the trailer,
   inclusive, must be zero. An escaped pair counts as 0x9A plus the decoded byte.
 - At least three bytes between leader and trailer.
@@ -110,8 +111,9 @@ It is not known yet.
   acknowledgements, a master-idle message and a recovery state. That fits IQ
   modules being chained behind cascaded switches.
 
-Not done: the header fields, the acknowledge and retry rules, and the message
-set above BDTP (keyboard, mouse, module table, upgrade).
+What is inside a frame (header, addresses, acknowledgements, polling and
+address assignment) is in [bdtp.md](bdtp.md), which also corrects two details
+of the framing that an earlier version of this page had wrong.
 
 ## Dongle side
 
