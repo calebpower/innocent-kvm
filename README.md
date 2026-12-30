@@ -38,7 +38,18 @@ with the resolutions of its era.
 
 ## Status
 
-Firmware analysis only; nothing has been tried on hardware yet. So far:
+One thing works on a real DSR2020: `tools/avsp.py` logs in to the switch over
+its own remote-session protocol, shows the screen of the server on a port, and
+types on it, with no Java and no vendor code. See
+[notes/viewer-protocol.md](notes/viewer-protocol.md).
+
+    python3 tools/avsp.py 192.168.1.182 15 screenshot port15.png
+    python3 tools/avsp.py 192.168.1.182 15 type 'uname -a'
+
+That leaves the switch as it is and replaces only its viewer. Whether that is
+the end of it, or a step towards replacing more, is still open.
+
+Beyond that, firmware analysis:
 
 - the firmware file format, and a script that unpacks it
 - what the switch runs (Linux 2.4 on a PowerPC 405EP) and how it starts
@@ -47,6 +58,9 @@ Firmware analysis only; nothing has been tried on hardware yet. So far:
 
 See [notes/README.md](notes/README.md). The same firmware image serves the
 DSR1020 and DSR4020, so most of this should apply to them too.
+
+Tests: `python3 -m unittest discover -s tests`. They build their own data and
+need neither a switch nor the firmware.
 
 ## What is not here
 
