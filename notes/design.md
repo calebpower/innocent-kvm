@@ -137,9 +137,17 @@ still open as fallbacks, most likely for picture quality.
   pure-JavaScript library completed the handshake in about 150 ms and the login
   was accepted. This is what lets the bridge stay ignorant.
 
+- A session stays up for an hour, given occasional input, and survives the
+  server's cable being pulled and put back. Without input the switch closes it
+  after its inactivity timeout (15 minutes on the test unit), so the page has
+  to either reconnect or the timeout has to be turned off.
+
 ## Not yet checked
 
-- The mouse, two sessions at once, and a session held open for a long time.
+- Two sessions on two ports at once. It needs two live servers; the test unit
+  had one.
+- That the server's pointer follows the mouse messages. The switch accepts and
+  acknowledges them.
 - Whether the bridge fits in the switch's free flash, and whether a program
   built for it runs.
 - Decoding the video in a browser at a usable rate.

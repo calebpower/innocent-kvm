@@ -125,8 +125,21 @@ both connections. There is no logout message.
   packets received since the last confirmation, and seven zero bytes. Read: the
   switch stops sending without them. Not tested by withholding them.
 - **Heartbeat.** `0x0400` on the session connection after five seconds without
-  sending anything else. No reply comes back. Read; a session has not yet been
-  left idle long enough to see what the switch does without it.
+  sending anything else. No reply comes back. Read; what the switch does
+  without it has not been tried.
+- **Input.** The heartbeat does not count as activity. The switch has an
+  inactivity timeout for sessions (web interface, KVM session settings: it was
+  enabled and set to 15 minutes on the unit), and a session that only watched
+  was closed by the switch at 15 minutes, after one message of warning. A
+  second session that moved the mouse one step and back every five minutes ran
+  for an hour, until the client closed it. Seen.
+
+Seen in that hour: about a thousand frames a minute throughout, and no errors.
+The server's cable was pulled for about a minute and a half in the middle;
+video stopped, the switch sent a few short packets and status messages, and
+the picture resumed by itself when the cable went back, with the session and
+both connections intact. Which messages mark the loss and return of the signal
+was not recorded.
 
 ## Keyboard
 
@@ -232,7 +245,8 @@ Read from the viewer and not exercised:
   it needs two ports with live servers, and the test unit had one.
 - Sharing one port between two sessions. A plain second login is refused
   (status 6); the viewer has a separate share request that was not tried.
-- How long an idle session survives, with and without heartbeats.
+- Which messages the switch sends when a server's signal is lost and when it
+  returns, and the type of the warning it sends before closing an idle session.
 - What the switch does with absolute mouse positions; the alignment and
   acceleration messages suggest it converts them to relative movement.
 - The meaning of flag bit 2 and of the unread header bytes in video packets.
