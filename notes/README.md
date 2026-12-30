@@ -105,8 +105,8 @@ big-endian, at physical 0x40000000:
 | `0x3c0` | which ports have an interrupt pending, one bit per port (16) |
 | `0x3c2` | written with 0x9c at start-up: the frame-trailer byte |
 
-No per-port bit-rate register is written, so the rate looks fixed by the FPGA.
-It is not known yet.
+No per-port bit-rate register is written, so the rate is fixed by the FPGA.
+The module's firmware points to 38400 baud ([module-firmware.md](module-firmware.md)).
 
 **The protocol is called BDTP** (`bdtp.c`, `hal/bdtpapp.c`; the layer above is
 `ARI_API.c`, and the one above that `RIP_Task.c`). Framing, from
@@ -135,15 +135,20 @@ are in [module-messages.md](module-messages.md).
 
 ## Dongle side
 
-- Images 00 to 09 in `subsys.bin`. The Eudora images write to special-function
-  registers outside the standard 8051 set (0xa6, 0xa7, 0xad, 0xb2, 0xc0…), so
-  the chip is a vendor variant; its part number is needed from an opened module.
+The module's own firmware has been read for the common USB and Sun module
+(application 02.00.03.04) and compared, point by point, with what the switch's
+side implies: see [module-firmware.md](module-firmware.md). In short, the two
+sides agree on the framing, the header, the acknowledge codes and the address
+handshake. The module runs the link at what is most likely 38400 baud, half
+duplex. Its 8051 is an Atmel T89C51RD2 or SST89C58 type and does no USB itself:
+it hands keys and mouse movement to a second device over a 4-bit port.
 
 ## Open questions
 
-1. The link's electrical layer: which pairs of the RJ45, what levels, what bit rate.
+1. The link's electrical layer: which pairs of the RJ45 and what levels. The bit
+   rate is most likely 38400, inferred from the module firmware, not measured.
 2. Where `ttyS0` comes out on the board, and at what bit rate.
-3. Which microcontroller the IQ modules use.
+3. The second device in a USB module, the one that does the USB, and its firmware.
 4. The video matrix chip's part number, and which of its outputs goes to which
    digitizer and to the local console. What to write to switch it is known.
 5. The messages carried in BDTP frames are in [module-messages.md](module-messages.md),
