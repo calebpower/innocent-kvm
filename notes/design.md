@@ -141,52 +141,45 @@ is unaffected.
 | 2026-12-29 | The vendor's program stays for now and is treated as replaceable. The hardware is what is being kept. |
 
 | 2026-12-30 | The aim is our own firmware, with nothing of the vendor's program kept: its security gaps are to be closed, not worked around. The page and bridge on the stock switch are the first stage of that, not the end. See "Where this is going". |
+| 2026-12-31 | Restated: the aim is a good HTML5 interface served by the switch itself. Replacing the vendor's program is not a goal; the row above went too far. The bridge and page move onto the switch and the vendor's program stays underneath. |
 | 2026-12-30 | When the bridge needs to know who is asking (first of all for management, on the switch), it asks for a login itself. No second helper program: firmware wants one program, and that program is the seed of our own. |
 
 ## Where this is going
 
-The owner's aim (2026-12-30): replace the vendor's program entirely, and be able to
-update the result ourselves. Nothing of the vendor's software is worth keeping
-for its own sake.
+The owner's aim, as restated on 2026-12-31: **plug the switch into a network, browse
+to it, and get a good HTML5 interface in place of the old one and its Java
+viewer.** How much of the vendor's software stays is not a goal either way.
+(Two days earlier the aim had been written here as replacing the vendor's
+program entirely. That went further than was wanted.)
 
-That settles several things:
+So the target is stage 2 of this design, made permanent: the bridge and the
+page living on the switch, started when it starts, answering on the web port,
+with the vendor's program still doing what it does well underneath (the
+module links, the video matrix, the digitizers, the sessions).
 
-- **The vendor's program goes.** With it go its web server, its TLS 1.0, its
-  management port and that port's holes (an administrator with no password on
-  a default unit, an unchecked file transfer), the blank default password, and
-  the reflashing of modules without being asked.
-- **So nothing more gets built on top of its management protocol.** The page
-  reads the port list through it today, and that stays as long as the stock
-  program runs. Reboot, accounts and settings will be ours, in our program.
-- **The bridge becomes that program.** It already serves the page. It will
-  take over, one at a time, what the vendor's program does: logging people in,
-  switching the video matrix ([video-matrix.md](video-matrix.md)), talking to
-  the modules ([bdtp.md](bdtp.md), [module-messages.md](module-messages.md)),
-  and handing the digitizers' video to the page.
-- **The page keeps its decoder and its interface.** Its session adapter, the
-  part that speaks the vendor's protocol and its old encryption, is replaced by
-  a plain connection to our program over modern TLS.
+What that takes:
 
-What stays the vendor's, because it is hardware in all but name: the three
-FPGA images, the kernel and its four drivers, the boot monitor (which is also
-the way back from a bad image), and the modules' own firmware.
+1. A way onto the switch: the console on header H1 ([board.md](board.md)),
+   then a backup of the flash.
+2. The bridge built for the switch (PowerPC, Linux 2.4, a C library from 2003).
+3. A first run from the RAM disk, with nothing written to flash.
+4. The bridge's management path made safe on the switch. There it cannot
+   relay blindly ([management-protocol.md](management-protocol.md)): it has to
+   let the page read the port list and nothing more, or ask for a login.
+5. A firmware image of our own making: the vendor's, plus the bridge and the
+   page, started at boot. The image format and its checksums are known
+   ([checksums.md](checksums.md)), about 6 MB of the firmware area is unused,
+   and the boot monitor can reload a bad image ([boot-and-recovery.md](boot-and-recovery.md)).
+   The vendor's program starts its old web server with one shell command;
+   putting ours in its place is the likely way to be started without changing
+   anything else.
+6. The page made good: it is the interface people will see.
 
-Not yet known, and needed before the vendor's program can go:
-
-- ~~how its video gets from the digitizers to the network~~ Now read from the
-  firmware ([video-path.md](video-path.md)): the FPGA does the compression and
-  the program only moves bytes, which is the easy case. The hard part is
-  setting up the two digitizer chips (Genesis gmZAN3SL): about forty functions
-  and their tables, or a rewrite from that chip's data sheet
-- ~~what the local console needs, and everything else the program does
-  quietly~~ Now read from the firmware ([program-duties.md](program-duties.md)).
-  The essential duties are few: load the FPGAs, poll the module links, bring
-  up the network. There are no fans, temperatures or power supplies to look
-  after in software. The watchdog is the kernel's and is armed only by the
-  program that opens it, so a replacement started at boot has none to feed;
-  one started on a live unit after stopping the vendor's program has 120
-  seconds to take it over
-- a way to build programs for the switch, and a way onto it
+What this leaves alone, on purpose: the vendor's program and its weaknesses on
+the management port. Anyone using the result should still keep the switch on a
+network they trust. The notes on the video path, the program's duties, the
+module link and the matrix are what going further would need, and they stay
+for whoever wants to.
 
 ## What changed since the first plan
 
