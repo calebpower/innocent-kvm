@@ -142,6 +142,7 @@ is unaffected.
 
 | 2026-12-30 | The aim is our own firmware, with nothing of the vendor's program kept: its security gaps are to be closed, not worked around. The page and bridge on the stock switch are the first stage of that, not the end. See "Where this is going". |
 | 2026-12-31 | Restated: the aim is a good HTML5 interface served by the switch itself. Replacing the vendor's program is not a goal; the row above went too far. The bridge and page move onto the switch and the vendor's program stays underneath. |
+| 2026-12-31 | The switch will always sit behind a WireGuard gateway. The pressure is browser compatibility, not security: the page must work in a current browser as it is; HTTPS on it is wanted if possible and comes after everything else works. |
 | 2026-12-30 | When the bridge needs to know who is asking (first of all for management, on the switch), it asks for a login itself. No second helper program: firmware wants one program, and that program is the seed of our own. |
 
 ## Where this is going
@@ -174,6 +175,18 @@ What that takes:
    putting ours in its place is the likely way to be started without changing
    anything else.
 6. The page made good: it is the interface people will see.
+
+How it will be used (2026-12-31): never exposed to the internet, always behind a
+WireGuard gateway. The pressure is not security. It is that current browsers
+will not talk to the old interface at all. So:
+
+- **The page must work in a current browser with nothing special done to it.**
+  That is the whole point, and it is already true: the page is plain HTTP and
+  WebSockets, and it does the switch's old encryption itself.
+- **Modern TLS on the page is wanted if it can be had, and is not the
+  priority.** Plain HTTP inside the WireGuard tunnel is acceptable. Later, the
+  bridge can serve HTTPS itself with a small TLS library built in and a
+  certificate the owner supplies, or a reverse proxy at the gateway can do it.
 
 What this leaves alone, on purpose: the vendor's program and its weaknesses on
 the management port. Anyone using the result should still keep the switch on a
