@@ -62,6 +62,7 @@ itself and nothing else is needed.
 | the page | `web/` | decodes the video, handles input, speaks the switch's session protocol |
 | the bridge | `bridge/` | one C file that relays WebSocket bytes to the switch and serves the page |
 | command-line client | `tools/avsp.py` | the same protocol from Python: a screenshot, or typing a line |
+| management reader | `tools/asmp.py` | reads the switch's versions and module list over its management protocol; it cannot change anything |
 
 Tried on a real DSR2020: the page through the bridge shows a port's screen,
 two browser tabs show two ports at once, and the Python client has typed,

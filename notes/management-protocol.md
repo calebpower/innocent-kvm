@@ -12,6 +12,23 @@ Addresses starting `0x100b`, `0x100c`, `0x100d`, `0x1000`, `0x1001` (with a
 note "main_app") are in `main_app`; addresses marked "kvm.cgi" are in that
 file. Both load at `0x10000000`, so the marking matters.
 
+## Tried on a real unit
+
+2026-12-30, a DSR2020 running application 03.07.01.18, with `tools/asmp.py`
+(which can only read). Everything it used behaved as written below:
+
+- the framing, and the protocol version query, answered before login: `3.0`
+- an anonymous login over plain TCP from the network, with both records empty
+- get and get-next, the identity objects, the versions table (four rows:
+  Application, Boot, OSCAR FPGA, Video FPGA) and the module table, whose
+  columns for port, EID, type, status, versions and upgrade status matched the
+  web interface's list, including a module the switch had just reflashed
+  (upgrade status 3, succeeded)
+- the security mode object: this unit is in mode 1, "trust all"
+
+Not tried: TLS, a login with a name, any set, file transfer, the keep-alive,
+and what the "trust all" mode lets an unnamed TLS client do.
+
 ## Summary
 
 - ASMP is a thin envelope around **SNMP version 1**. A get, get-next or set
