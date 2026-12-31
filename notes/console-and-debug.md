@@ -334,7 +334,7 @@ binds IPv6 any-address by default).
 | 80, 443 | | `webs` (GoAhead), started by `0x1003388c` with a shell command that changes to `webpages/LINUX` | web interface; `/cgi-bin/kvm.cgi` builds every page. `kvm.cgi` is itself a client of `main_app`: it has an ASMP login routine and connects to 127.0.0.1 |
 | 2068 | `KM` | `0x10004340` | viewer session (keyboard, mouse, control: the AVSP protocol), wrapped in TLS on accept |
 | 8192 | `VIDEO` | `0x100041d8` | viewer video connection; handler `0x100047b0` (not read) |
-| 3211 | `ASMP` | `0x100c042c`, started through `0x1009d4a0` | Avocent management protocol: MIB-style get and set. The accept loop does no TLS itself; it notes whether the peer is the unit's own address. Used by the web pages and by DSView |
+| 3211 | `ASMP` | `0x100c042c`, started through `0x1009d4a0` | Avocent management protocol: a thin wrapper around SNMP-style get and set, described in [management-protocol.md](management-protocol.md). (An earlier version of this row said the accept loop tests whether the peer is the unit itself. It does not: that test is in the login handler.) |
 | 3871 | `ADSAP2` | `0x1000452c` | DSView authentication and certificate exchange, TLS |
 
 `main` (`0x100244b4`) starts the 2068, 8192 and 3871 listeners only after two

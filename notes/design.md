@@ -63,6 +63,18 @@ page goes with it.
   has no scripting language, and its 16 MB of flash holds a 15 MB image.
 - The same program in both stages below. Only the address it relays to changes.
 
+### Managing the switch is the exception
+
+The switch's management protocol (port 3211, [management-protocol.md](management-protocol.md))
+trusts a client that connects from the switch itself: it becomes an
+administrator with no password. So once the bridge runs on the switch, it must
+not relay that port blindly, or every browser that reaches the bridge would be
+an administrator. For the two session ports this does not arise, because the
+switch asks for a password there wherever the connection comes from.
+
+How the page will reach the management protocol is therefore not decided yet.
+(Read from the firmware on 2026-12-30; nothing has been tried.)
+
 ## Two stages
 
 | Stage | Where the bridge runs | Needs |
