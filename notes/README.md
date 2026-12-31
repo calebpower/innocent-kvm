@@ -2,7 +2,8 @@
 
 What is being built and why: [design.md](design.md). How the switch is
 managed (settings, the module list, a reboot): [management-protocol.md](management-protocol.md),
-read from the firmware; its reading side has been tried on a real unit. How the switch's own
+read from the firmware; its reading side has been tried on a real unit. What is on the
+circuit board, from photographs: [board.md](board.md). How the switch's own
 remote sessions work, which is what the design rests on:
 [viewer-protocol.md](viewer-protocol.md). The rest of this page, and the files
 it links to, describe the firmware and the hardware underneath.
