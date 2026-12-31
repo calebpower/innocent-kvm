@@ -63,10 +63,10 @@ itself and nothing else is needed.
 | the bridge | `bridge/` | one C file that relays WebSocket bytes to the switch and serves the page |
 | command-line client | `tools/avsp.py` | the same protocol from Python: a screenshot, or typing a line |
 
-Tried on a real DSR2020 so far: the Python client (screen, keyboard, mouse
-messages, an hour-long session). The page and the bridge have only been run
-against the stand-in and against a recording from the real unit; trying them on
-the switch is the next step.
+Tried on a real DSR2020: the page through the bridge shows a port's screen,
+two browser tabs show two ports at once, and the Python client has typed,
+sent mouse messages and held a session for an hour. Typing and the mouse from
+the page itself have only been tried against the stand-in so far.
 
 Beyond that, firmware analysis:
 

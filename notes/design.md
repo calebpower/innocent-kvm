@@ -145,17 +145,23 @@ still open as fallbacks, most likely for picture quality.
 - The bridge and the page exist (`bridge/`, `web/`) and work together against a
   stand-in for the switch (`web/test/fake-switch.js`): in a real browser, the
   page logs in through the bridge, doing its own encryption, draws the picture
-  exactly, and its keys and mouse arrive. Not yet tried against the switch.
+  exactly, and its keys and mouse arrive.
+- **The page and the bridge work against the real switch** (2026-12-30): in a
+  browser, a port's screen appears about three seconds after connecting and is
+  redrawn about 19 times a second; two tabs showed two ports at once, and a
+  third was refused in words ("all of the switch's channels are in use"). Typing
+  and the mouse from the page have only been tried against the stand-in.
+- Two sessions on two ports at once: seen, with the Python client and with the
+  page.
 - The JavaScript decoder turns a recording from the real unit into the same
   picture, bit for bit, as the Python one, at about 6 ms for a full
   1024 by 768 frame.
 
 ## Not yet checked
 
-- Two sessions on two ports at once. It needs two live servers; the test unit
-  had one.
 - That the server's pointer follows the mouse messages. The switch accepts and
   acknowledges them.
-- The page and the bridge against the real switch.
+- Keys and mouse from the page to a real server, and a server's pointer
+  following the mouse.
 - Whether the bridge fits in the switch's free flash, and whether a program
   built for it runs. (Built for a PC it is about 30 kB.)

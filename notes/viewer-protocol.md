@@ -109,9 +109,10 @@ The status byte says why. Seen on the unit:
 | 0 | accepted | |
 | 5 | channel not found | a port with no module, or with a module that is offline |
 | 6 | in use, and the caller may take it over | a second session to a port that already has one, by the same user |
+| 8 | all channels in use | a third session while two others were open: the DSR2020 has two digitizers |
 
-Read: 1 and 2 are a wrong user name and a wrong password, 4 is in use, 8 is
-all channels in use, and there are further codes for sharing, exclusive use
+Read: 1 and 2 are a wrong user name and a wrong password, 4 is in use, and
+there are further codes for sharing, exclusive use
 and lock-out. After a refusal the switch expects a new connection; there is no
 second try on the same one.
 
@@ -226,6 +227,14 @@ differ by a level or two from frame to frame; the switch keeps sending those
 differences while the screen is still. The noise threshold (`0x0305`) and the
 video adjustments below are there for that and have not been tuned.
 
+## Two sessions at once
+
+Seen: two sessions to two different ports run side by side, each with its own
+pair of connections, and neither disturbs the other. With a still text screen
+on both, one settled at about 12 frames a second and the other at about 5. A
+third session is refused with status 8 while the two are open, and the two
+carry on.
+
 ## Other messages
 
 Read from the viewer and not exercised:
@@ -242,9 +251,6 @@ Read from the viewer and not exercised:
 
 ## What is not known
 
-- Whether a second session to another port works at the same time as the
-  first. The unit has two digitizers, so it should, but it could not be tried:
-  it needs two ports with live servers, and the test unit had one.
 - Sharing one port between two sessions. A plain second login is refused
   (status 6); the viewer has a separate share request that was not tried.
 - Which messages the switch sends when a server's signal is lost and when it
