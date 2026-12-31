@@ -4,6 +4,7 @@
 import { Session } from './session.js';
 import { usageFor, LEFT_CONTROL, LEFT_ALT, DELETE } from './keys.js';
 import { MOUSE_ABSOLUTE, MOUSE_RELATIVE } from './avsp.js';
+import { readSwitch, portsOf, firmwareOf } from './manage.js';
 
 const PORTS = 16;
 const $ = id => document.getElementById(id);
@@ -28,9 +29,75 @@ const startPort = Number(wanted.get('port')) || Number(localStorage.getItem('por
 for (let port = 1; port <= PORTS; port++) {
   const label = document.createElement('label');
   label.innerHTML = `<input type="radio" name="port" value="${port}"><span>${port}</span>`;
+  label.dataset.port = port;
   if (port === startPort) label.firstChild.checked = true;
   $('ports').append(label);
 }
+
+// ---- what is on each port (read from the switch's management port, without logging in) ----
+
+const BRIDGE = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
+const REFRESH_MS = 15000;
+let known = null;             // the last list of ports, or null if the switch could not be asked
+let asking = false;
+
+const selectedPort = () => Number(new FormData($('login')).get('port'));
+
+function describePort() {
+  const box = $('about-port');
+  box.textContent = '';
+  if (!known) return;
+  const port = known.find(p => p.port === selectedPort());
+  if (!port) return;
+  const strong = document.createElement('b');
+  strong.textContent = `Port ${port.port}`;
+  box.append(strong);
+  const say = (text, className) => {
+    const span = document.createElement('span');
+    span.textContent = text;
+    if (className) span.className = className;
+    box.append(' · ', span);
+  };
+  if (port.state === 'empty') return say('nothing has been connected here');
+  if (port.state === 'offline') return say('the module that was here is not answering');
+  if (port.name) say(port.name);
+  say(`${port.type} module ${port.eid}`);
+  say(`firmware ${port.firmware}`);
+  if (port.state === 'upgrading') say('the switch is updating this module: do not unplug it', 'warn');
+  else if (port.inUse) say('in use');
+  return undefined;
+}
+
+async function askSwitch() {
+  if (asking) return;
+  asking = true;
+  try {
+    const state = await readSwitch({ bridge: BRIDGE });
+    known = portsOf(state);
+    $('switch').textContent = [state.name, firmwareOf(state)].filter(Boolean).join(' · ');
+    $('ports').classList.add('known');
+    for (const label of $('ports').querySelectorAll('label')) {
+      const port = known.find(p => p.port === Number(label.dataset.port));
+      label.hidden = !port;                              // a switch with fewer ports
+      if (!port) continue;
+      label.dataset.state = port.state;
+      label.dataset.inUse = port.inUse;
+      label.title = port.state === 'empty' ? 'nothing connected' : port.state === 'offline' ? 'not answering'
+        : [port.name, port.eid, port.state === 'upgrading' ? 'being updated' : port.inUse ? 'in use' : ''].filter(Boolean).join(' · ');
+    }
+  } catch (error) {
+    // The page works without this: the ports are then simply not annotated.
+    known = null;
+    $('ports').classList.remove('known');
+    $('switch').textContent = '';
+  }
+  describePort();
+  asking = false;
+}
+
+$('ports').addEventListener('change', describePort);
+askSwitch();
+setInterval(() => { if (!document.hidden) askSwitch(); }, REFRESH_MS);
 $('user').value = wanted.get('user') || localStorage.getItem('user') || 'Admin';
 
 // ---- status ----
@@ -52,6 +119,7 @@ function onState(state, detail) {
   const live = state === 'live';
   stage.classList.toggle('live', live);
   for (const id of ['cad', 'refresh', 'disconnect']) $(id).disabled = state === 'closed';
+  if (state === 'closed' || state === 'live') setTimeout(askSwitch, 400);     // "in use" has just changed
   if (state === 'closed') {
     session = null;
     held.clear();
@@ -134,7 +202,7 @@ function start() {
   $('connect').disabled = true;
   session = new Session({
     forge: globalThis.forge,
-    bridge: (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host,
+    bridge: BRIDGE,
     user: $('user').value, password: $('password').value, port,
     onState, onFrame, onLeds,
   });

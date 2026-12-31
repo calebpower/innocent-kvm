@@ -64,8 +64,9 @@ itself and nothing else is needed.
 | command-line client | `tools/avsp.py` | the same protocol from Python: a screenshot, or typing a line |
 | management reader | `tools/asmp.py` | reads the switch's versions and module list over its management protocol; it cannot change anything |
 
-Tried on a real DSR2020: the page through the bridge shows a port's screen,
-two browser tabs show two ports at once, and the Python client has typed,
+Tried on a real DSR2020: the page through the bridge shows a port's screen and
+marks which ports have a server on them, with their names; two browser tabs
+show two ports at once; and the Python client has typed,
 sent mouse messages and held a session for an hour. Typing and the mouse from
 the page itself have only been tried against the stand-in so far.
 

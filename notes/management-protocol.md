@@ -45,6 +45,12 @@ Later the same day, with a small TLS 1.0 client written for the purpose
 So on a unit in its default security mode, anyone who can reach TCP 3211 is
 an administrator. Keep that port away from any network you do not trust.
 
+Also seen: the target table (anonymous), whose names are the ones the
+modules carry with them; the aggregate session status `D.3.4.0` is 1 with no
+session and 2 with one; and the same reads made from a browser, by the page's
+own code, through the bridge (a full read of the switch takes about a quarter
+of a second).
+
 Not tried: a login with a name, any other set, file transfer, the keep-alive,
 and a unit in "secure" mode.
 
@@ -683,7 +689,7 @@ login.
 | 4 | INTEGER | channel on a cascade switch | yes |
 | 5 | text | **name of the target device**; writable, up to 64 characters (`0x100c213c`). This is the port name | yes |
 | 6 | INTEGER | 1 = the page shows "no power" | yes |
-| 7 | INTEGER | session status: 1 idle, 2 in use, 3 blocked | yes |
+| 7 | INTEGER | session status. Read from the web page's code as 1 idle, 2 in use, 3 blocked; **seen on a real unit: 1 with no session and 3 while a remote session is open on the port**, back to 1 within two seconds of its closing. When 2 is reported has not been seen | yes |
 | 8 | INTEGER | not identified; writable, 0 to 16 | server |
 | 9 | text | not identified | |
 | 10 | INTEGER | not identified | |

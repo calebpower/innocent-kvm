@@ -173,10 +173,12 @@ class Bridge(unittest.TestCase):
         cls.process = cls.start(cls.port)
 
     @classmethod
-    def start(cls, port, *extra, session=None):
+    def start(cls, port, *extra, session=None, host="127.0.0.1", management=True):
+        # The stand-in servers are on this machine, which is exactly the case in which the bridge
+        # refuses to relay management; -M turns that off for the tests that are not about it.
         process = subprocess.Popen(
             [cls.binary, "-l", str(port), "-w", cls.web, "-s", str(session or cls.session.port),
-             "-v", str(cls.video.port), *extra, "127.0.0.1"],
+             "-v", str(cls.video.port), "-m", str(cls.session.port), *(["-M"] if management else []), *extra, host],
             stderr=open(os.path.join(cls.dir.name, "stderr-%d.txt" % port), "w"))
         for _ in range(100):
             try:
@@ -355,6 +357,31 @@ class Bridge(unittest.TestCase):
             process.terminate()
             process.wait()
             backend.close()
+
+    # ---- the management port ----
+
+    def test_management_is_relayed_like_the_others(self):
+        ws = WebSocket(self.port, "/manage")
+        self.addCleanup(ws.close)
+        self.assertEqual(ws.status, 101)
+        ws.send(b"\x01ASMP\x00\x01\x31\x00\x00\x00\x01\xff\x0d")
+        self.assertEqual(ws.binary(14), b"\x01ASMP\x00\x01\x31\x00\x00\x00\x01\xff\x0d")
+
+    def test_management_is_refused_when_the_switch_is_this_machine(self):
+        for host in ("127.0.0.1", "localhost", "127.8.9.10"):
+            port = free_port()
+            process = self.start(port, host=host, management=False)
+            try:
+                ws = WebSocket(port, "/manage")
+                self.assertEqual(ws.status, 403, host)
+                ws.close()
+                if host == "127.0.0.1":                         # where the stand-in servers listen
+                    other = WebSocket(port, "/session")          # the session ports are not affected
+                    self.assertEqual(other.status, 101, host)
+                    other.close()
+            finally:
+                process.terminate()
+                process.wait()
 
     # ---- frames the bridge must refuse ----
 

@@ -31,8 +31,8 @@ run: all
 
 demo: all
 	@echo "Open http://localhost:$(PORT)/ and connect to port 15 as Admin, with any password."
-	@node web/test/fake-switch.js 12068 18192 & trap "kill $$!" EXIT INT TERM; sleep 1; \
-	  bridge/bridge -l $(PORT) -w web -s 12068 -v 18192 127.0.0.1
+	@node web/test/fake-switch.js 12068 18192 13211 & trap "kill $$!" EXIT INT TERM; sleep 1; \
+	  bridge/bridge -l $(PORT) -w web -s 12068 -v 18192 -m 13211 -M 127.0.0.1
 
 clean:
 	$(MAKE) -C bridge clean

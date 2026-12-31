@@ -4,8 +4,9 @@
  * A browser can only open HTTP and WebSocket connections; the switch expects
  * plain TCP on two ports. This program accepts WebSocket connections on
  *
- *     /session   relayed to the switch's session port (2068)
- *     /video     relayed to the switch's video port   (8192)
+ *     /session   relayed to the switch's session port    (2068)
+ *     /video     relayed to the switch's video port      (8192)
+ *     /manage    relayed to the switch's management port (3211), see below
  *
  * and serves the files of the web page for every other path. It does not log
  * in, decrypt or interpret anything: what the browser sends inside binary
@@ -16,12 +17,23 @@
  * no threads, no libraries beyond the C library, nothing newer than POSIX
  * 2001. Please keep it that way.
  *
- *     bridge [-l port] [-w webroot] [-s session-port] [-v video-port] [-a] <switch-address>
+ * The management port is the one place where relaying blindly is not safe.
+ * The switch treats a management client that connects from the switch itself
+ * as an administrator, with no password. Relayed from another machine, a
+ * client gets what the network would give it anyway. Relayed from the switch
+ * to itself, every browser that can reach this bridge would be an
+ * administrator. So /manage is refused when the switch's address is this
+ * machine's own loopback, unless -M says that is really wanted.
+ * See notes/management-protocol.md.
+ *
+ *     bridge [-l port] [-w webroot] [-s port] [-v port] [-m port] [-a] [-M] <switch-address>
  *
  *     -l  port to listen on (default 8080)
  *     -w  directory holding the web page (default ./web)
+ *     -s, -v, -m  the switch's session, video and management ports
  *     -a  accept WebSocket connections from pages served by anyone (default:
  *         only from pages this bridge served itself)
+ *     -M  relay /manage even though the switch is this machine itself
  */
 
 #include <ctype.h>
@@ -153,8 +165,9 @@ struct link {
 static struct link links[MAX_LINKS];
 static const char *switch_host;
 static const char *webroot = "web";
-static const char *session_port = "2068", *video_port = "8192";
+static const char *session_port = "2068", *video_port = "8192", *management_port = "3211";
 static int any_origin = 0;
+static int relay_management = 1;
 
 static void nonblocking(int fd)
 {
@@ -299,7 +312,12 @@ static void handle_request(struct link *l)
         *end = 0;
         if (!strcmp(path, "/session")) port = session_port;
         else if (!strcmp(path, "/video")) port = video_port;
+        else if (!strcmp(path, "/manage")) port = management_port;
         *end = saved;
+        if (port == management_port && !relay_management) {
+            reply(l, "403 Forbidden", "text/plain", "management is not relayed to this machine itself\n");
+            return;
+        }
         if (!port) {
             *end = 0;
             serve_file(l, path);
@@ -436,9 +454,31 @@ frame_done:
     return used;
 }
 
+/* Does this name or address mean "this machine itself"? */
+static int is_loopback(const char *host)
+{
+    struct addrinfo hints, *found, *a;
+    int loopback = 0;
+    memset(&hints, 0, sizeof hints);
+    hints.ai_family = AF_UNSPEC;
+    hints.ai_socktype = SOCK_STREAM;
+    if (getaddrinfo(host, NULL, &hints, &found) != 0) return 0;
+    for (a = found; a; a = a->ai_next) {
+        if (a->ai_family == AF_INET) {
+            const unsigned char *b = (const unsigned char *)&((struct sockaddr_in *)a->ai_addr)->sin_addr;
+            if (b[0] == 127) loopback = 1;
+        } else if (a->ai_family == AF_INET6) {
+            static const unsigned char one[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 };
+            if (memcmp(&((struct sockaddr_in6 *)a->ai_addr)->sin6_addr, one, 16) == 0) loopback = 1;
+        }
+    }
+    freeaddrinfo(found);
+    return loopback;
+}
+
 static void usage(void)
 {
-    fprintf(stderr, "usage: bridge [-l port] [-w webroot] [-s session-port] [-v video-port] [-a] <switch-address>\n");
+    fprintf(stderr, "usage: bridge [-l port] [-w webroot] [-s port] [-v port] [-m port] [-a] [-M] <switch-address>\n");
     exit(2);
 }
 
@@ -446,21 +486,24 @@ int main(int argc, char **argv)
 {
     const char *listen_port = "8080";
     struct addrinfo hints, *found;
-    int listener, option, one = 1, i;
+    int listener, option, one = 1, i, management_forced = 0;
 
-    while ((option = getopt(argc, argv, "l:w:s:v:a")) != -1) {
+    while ((option = getopt(argc, argv, "l:w:s:v:m:aM")) != -1) {
         switch (option) {
         case 'l': listen_port = optarg; break;
         case 'w': webroot = optarg; break;
         case 's': session_port = optarg; break;
         case 'v': video_port = optarg; break;
+        case 'm': management_port = optarg; break;
         case 'a': any_origin = 1; break;
+        case 'M': management_forced = 1; break;
         default: usage();
         }
     }
     if (optind != argc - 1) usage();
     switch_host = argv[optind];
     signal(SIGPIPE, SIG_IGN);
+    relay_management = management_forced || !is_loopback(switch_host);
 
     memset(&hints, 0, sizeof hints);
     hints.ai_family = AF_INET;
@@ -476,8 +519,9 @@ int main(int argc, char **argv)
     freeaddrinfo(found);
     nonblocking(listener);
     for (i = 0; i < MAX_LINKS; i++) { links[i].state = FREE; links[i].browser = links[i].backend = links[i].file = -1; }
-    fprintf(stderr, "bridge: listening on port %s, relaying to %s (session %s, video %s), page from %s\n",
-            listen_port, switch_host, session_port, video_port, webroot);
+    fprintf(stderr, "bridge: listening on port %s, relaying to %s (session %s, video %s, management %s), page from %s\n",
+            listen_port, switch_host, session_port, video_port,
+            relay_management ? management_port : "not relayed: the switch is this machine", webroot);
 
     for (;;) {
         fd_set readable, writable;

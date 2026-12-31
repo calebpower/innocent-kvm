@@ -77,7 +77,15 @@ client anywhere on the network that asks for TLS becomes an administrator with
 an empty login. This was tried on the bench unit on 2026-12-30 and it is so.
 The switch's passwords do not protect its management port.
 
-How the page will reach the management protocol is therefore not decided yet.
+What is built so far is the harmless half: the page reads the switch's state
+without logging in (which ports have a server, their names, the switch's name
+and firmware), through a third relayed path, `/manage`. The bridge refuses that
+path when the switch's address is the bridge's own machine, so the blind relay
+cannot become an open door once the bridge runs on the switch. How the page
+will do the administrator's half (a reboot, settings, accounts) is not decided:
+on the network it would log in over TLS like any client; on the switch itself
+it needs something that checks who is asking.
+
 What is decided: the documentation has to tell people to keep port 3211 off
 any network they do not trust.
 

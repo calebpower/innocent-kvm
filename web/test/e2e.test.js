@@ -14,6 +14,7 @@ import { Session } from '../js/session.js';
 import { colorOf } from '../js/dvc.js';
 import * as avsp from '../js/avsp.js';
 import { startFakeSwitch } from './fake-switch.js';
+import { readSwitch, portsOf, firmwareOf } from '../js/manage.js';
 
 const forge = createRequire(import.meta.url)('node-forge');
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -53,7 +54,9 @@ before(async () => {
   fake = await startFakeSwitch({ width: 320, height: 200, frameEveryMs: 40 });
   bridgePort = await freePort();
   // -a: Node's WebSocket sends no Origin header. The origin rule has its own tests in tests/test_bridge.py.
-  bridge = spawn(join(dir, 'bridge'), ['-a', '-l', String(bridgePort), '-w', join(root, 'web'), '-s', String(fake.sessionPort), '-v', String(fake.videoPort), '127.0.0.1'], { stdio: 'ignore' });
+  bridge = spawn(join(dir, 'bridge'), ['-a', '-l', String(bridgePort), '-w', join(root, 'web'), '-s', String(fake.sessionPort), '-v', String(fake.videoPort),
+    // -M: the stand-in is on this machine, where the bridge would otherwise refuse to relay management.
+    '-m', String(fake.managementPort), '-M', '127.0.0.1'], { stdio: 'ignore' });
   for (let i = 0; i < 100; i++) {
     const ok = await new Promise(resolve => { const s = net.connect(bridgePort, '127.0.0.1', () => { s.destroy(); resolve(true); }).on('error', () => resolve(false)); });
     if (ok) return;
@@ -136,6 +139,34 @@ test('the switch going away is noticed', { skip: !haveCompiler }, async () => {
   const session = new Session({ forge, bridge: `ws://127.0.0.1:${dead}`, user: 'Admin', password: '', port: 15, onState: () => {} });
   session.connect();
   await until(() => session.state === 'closed', 'the failure');
+});
+
+test('the switch\'s state is read through the bridge, anonymously and without writing', { skip: !haveCompiler }, async () => {
+  const before = fake.state.management.messages.length;
+  const state = await readSwitch({ bridge: `ws://127.0.0.1:${bridgePort}` });
+  assert.deepEqual([state.name, state.part, state.securityMode, state.portCount], ['DSR2020-STAND-IN', '520-364-514', 1, 16]);
+  assert.equal(firmwareOf(state), '03.07.01.18');
+  assert.deepEqual(state.modules.map(m => [m.row, m.port, m.online, m.upgrading]), [[1, 14, false, false], [2, 15, true, false], [3, 16, true, true], [5, 15, false, false]]);
+
+  const ports = portsOf(state);
+  assert.equal(ports.length, 16);
+  assert.deepEqual(ports[0], { port: 1, state: 'empty', name: '', eid: '', type: '', firmware: '', inUse: false });
+  assert.equal(ports[13].state, 'offline');                                  // a module on record that is not there now
+  assert.deepEqual(ports[14], { port: 15, state: 'online', name: 'stand-in server', eid: '520307-00000F', type: 'USB', firmware: '02.00.03.04', inUse: false });
+  assert.deepEqual([ports[15].state, ports[15].name], ['upgrading', '']);    // a name equal to the EID is no name
+
+  const sent = fake.state.management.messages.slice(before);
+  assert.ok(sent.every(kind => [0x01, 0x02, 0x10, 0x11].includes(kind)), 'only login, logout, get and get-next were sent');
+});
+
+test('a port in use shows as in use', { skip: !haveCompiler }, async () => {
+  const { session } = open(15);
+  await until(() => session.state === 'live', 'the first frame');
+  const ports = portsOf(await readSwitch({ bridge: `ws://127.0.0.1:${bridgePort}` }));
+  assert.equal(ports[14].inUse, true);
+  session.close();
+  await until(() => !fake.state.busy, 'the port to be free');
+  assert.equal(portsOf(await readSwitch({ bridge: `ws://127.0.0.1:${bridgePort}` }))[14].inUse, false);
 });
 
 test('the bridge serves the page', { skip: !haveCompiler }, async () => {
