@@ -1,5 +1,10 @@
 # How the video matrix is switched
 
+> A later reading ([video-path.md](video-path.md)) found that offset 0x42 of the
+> video FPGA's window is the second video FPGA's version register, which makes
+> the pairing of labels and values on the version screen described below
+> doubtful. Not resolved.
+
 Project issue #3. Firmware 3.7.1.23, `main_app`, static analysis only. Nothing
 here has been tried on hardware. Addresses are virtual addresses in `main_app`.
 

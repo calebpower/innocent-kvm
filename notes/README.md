@@ -3,7 +3,8 @@
 What is being built and why: [design.md](design.md). How the switch is
 managed (settings, the module list, a reboot): [management-protocol.md](management-protocol.md),
 read from the firmware; its reading side has been tried on a real unit. What is on the
-circuit board, from photographs: [board.md](board.md). How the switch's own
+circuit board, from photographs: [board.md](board.md). How video gets from the
+digitizers to the network: [video-path.md](video-path.md). How the switch's own
 remote sessions work, which is what the design rests on:
 [viewer-protocol.md](viewer-protocol.md). The rest of this page, and the files
 it links to, describe the firmware and the hardware underneath.
@@ -33,6 +34,10 @@ Nothing has been checked on hardware.
 - Startup: `/etc/rc.sysinit` mounts RAM disks and runs `/auto_run`, which loads
   four Avocent drivers (`avctdma`, `avctedge`, `avctgpt`, `avctebc`), starts
   `pcscd`, then `/main_app`.
+- The kernel is not stock: it has private system calls, hooks that the four
+  drivers fill in, and an addition to its TCP code for sending video
+  ([video-path.md](video-path.md)). Whatever replaces `main_app` has to keep
+  this kernel.
 - `main_app` (1.8 MB, stripped, PowerPC ELF) is the whole product. It reaches
   hardware through `/dev/mem` (`map_gpio`, `map_uart`, `map_oscar`) and the four
   drivers. Assertion strings name its source files: `RIP_Task.c`,

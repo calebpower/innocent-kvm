@@ -194,8 +194,8 @@ A video packet's body, counting from the start of the packet:
 | 8 | 4 | `DE AD BE EF` on the unit; the viewer does not read it |
 | 12 | 2 | height |
 | 14 | 2 | width |
-| 16 | 1 | flags: bit 0 first packet of a frame, bit 1 last packet of a frame |
-| 17 | 3 | not read by the viewer (bit 2 of the flags was often set on the unit: meaning unknown) |
+| 16 | 1 | flags: bit 0 first packet of a frame, bit 1 last packet of a frame, bit 2 "refresh frame" (read from the switch's program: a viewer that has just joined is held back until a frame with bits 0 and 2 arrives; seen set often on the unit) |
+| 17 | 3 | not read by the viewer |
 | 20 | | commands |
 
 A frame usually spans many packets. The commands fill pixels in reading order,
@@ -258,6 +258,9 @@ Read from the viewer and not exercised:
   returns, and the type of the warning it sends before closing an idle session.
 - What the switch does with absolute mouse positions; the alignment and
   acceleration messages suggest it converts them to relative movement.
-- The meaning of flag bit 2 and of the unread header bytes in video packets.
+- Bytes 0 and 4 of a video packet's header are the digitizer channel's number
+  (read from the switch's program; both were 1 in the capture). The transmit
+  limit message (`0x0402`) does nothing on this firmware: it ends in an empty
+  function. How the video gets into these packets is in [video-path.md](video-path.md).
 - Whether other firmware versions differ. The viewer came from a unit on
   03.07.01.18 and was built in November 2009.

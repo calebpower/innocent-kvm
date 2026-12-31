@@ -173,8 +173,11 @@ the way back from a bad image), and the modules' own firmware.
 
 Not yet known, and needed before the vendor's program can go:
 
-- how its video gets from the digitizers to the network: the video FPGA's
-  registers and the DMA driver
+- ~~how its video gets from the digitizers to the network~~ Now read from the
+  firmware ([video-path.md](video-path.md)): the FPGA does the compression and
+  the program only moves bytes, which is the easy case. The hard part is
+  setting up the two digitizer chips (Genesis gmZAN3SL): about forty functions
+  and their tables, or a rewrite from that chip's data sheet
 - what the local console's on-screen menu needs
 - everything else the program does quietly: fans, lights, the watchdog, the
   power-unit port
