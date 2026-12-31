@@ -1,0 +1,13 @@
+{
+  "name": "innocent-kvm-page",
+  "private": true,
+  "type": "module",
+  "description": "The web page for innocent-kvm. No build step: the browser loads js/ as it is.",
+  "scripts": {
+    "test": "node --test test/",
+    "vendor": "mkdir -p vendor && cp node_modules/node-forge/dist/forge.min.js vendor/forge.min.js"
+  },
+  "dependencies": {
+    "node-forge": "^1.3.1"
+  }
+}

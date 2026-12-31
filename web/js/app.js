@@ -1,0 +1,212 @@
+// The interface: the screen, the keyboard, the mouse and the list of ports.
+// Nothing in this file knows how the switch is spoken to; that is session.js.
+
+import { Session } from './session.js';
+import { usageFor, LEFT_CONTROL, LEFT_ALT, DELETE } from './keys.js';
+import { MOUSE_ABSOLUTE, MOUSE_RELATIVE } from './avsp.js';
+
+const PORTS = 16;
+const $ = id => document.getElementById(id);
+const canvas = $('screen'), context = canvas.getContext('2d', { alpha: false });
+const stage = $('stage');
+
+let session = null;
+let image = null;             // ImageData sharing memory with the decoder's picture
+let drawQueued = false;
+const held = new Set();       // keys currently down, so they can be released if focus is lost
+let buttons = 0;
+let lastMouse = 0;
+
+// ---- the list of ports ----
+
+const wanted = new URLSearchParams(location.search);
+const startPort = Number(wanted.get('port')) || Number(localStorage.getItem('port')) || 1;
+for (let port = 1; port <= PORTS; port++) {
+  const label = document.createElement('label');
+  label.innerHTML = `<input type="radio" name="port" value="${port}"><span>${port}</span>`;
+  if (port === startPort) label.firstChild.checked = true;
+  $('ports').append(label);
+}
+$('user').value = wanted.get('user') || localStorage.getItem('user') || 'Admin';
+
+// ---- status ----
+
+function notice(title, detail = '') {
+  $('notice-title').textContent = title;
+  $('notice-detail').textContent = detail;
+}
+
+const WORDS = {
+  connecting: ['Connecting', 'Reaching the switch.'],
+  'logging in': ['Logging in', ''],
+  'starting video': ['Starting video', 'Waiting for the first picture.'],
+};
+
+function onState(state, detail) {
+  $('state').textContent = state;
+  $('state').dataset.state = state;
+  const live = state === 'live';
+  stage.classList.toggle('live', live);
+  for (const id of ['cad', 'refresh', 'disconnect']) $(id).disabled = state === 'closed';
+  if (state === 'closed') {
+    session = null;
+    held.clear();
+    $('connect').disabled = false;
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    notice(detail === 'closed' ? 'Disconnected' : 'Connection ended', detail === 'closed' ? 'Pick a port and connect.' : detail);
+  } else if (state === 'no signal') {
+    notice('No signal', detail);
+  } else if (WORDS[state]) {
+    notice(...WORDS[state]);
+  } else if (live) {
+    canvas.focus();
+  }
+}
+
+function onLeds(leds) {
+  for (const name of ['num', 'caps', 'scroll']) $('led-' + name).classList.toggle('on', leds[name]);
+}
+
+// ---- the screen ----
+
+function onFrame() {
+  if (drawQueued) return;
+  drawQueued = true;
+  requestAnimationFrame(draw);
+}
+
+function draw() {
+  drawQueued = false;
+  if (!session) return;
+  const decoder = session.decoder;
+  if (decoder.resized || !image) {
+    canvas.width = decoder.width;
+    canvas.height = decoder.height;
+    image = new ImageData(new Uint8ClampedArray(decoder.pixels.buffer), decoder.width, decoder.height);
+    $('size').textContent = `${decoder.width} × ${decoder.height}`;
+    decoder.dirtyTop = 0;
+    decoder.dirtyBottom = decoder.height - 1;
+  }
+  if (decoder.dirtyBottom >= decoder.dirtyTop) {
+    const rows = decoder.dirtyBottom - decoder.dirtyTop + 1;
+    context.putImageData(image, 0, 0, 0, decoder.dirtyTop, decoder.width, rows);
+  }
+  decoder.clearDirty();
+}
+
+// ---- connecting ----
+
+$('login').addEventListener('submit', event => {
+  event.preventDefault();
+  if (session) return;
+  if (!globalThis.forge) {
+    notice('A file is missing', 'web/vendor/forge.min.js was not found. Run "npm install && npm run vendor" in the web folder.');
+    return;
+  }
+  const port = Number(new FormData($('login')).get('port'));
+  localStorage.setItem('port', String(port));
+  localStorage.setItem('user', $('user').value);
+  image = null;
+  $('connect').disabled = true;
+  session = new Session({
+    forge: globalThis.forge,
+    bridge: (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host,
+    user: $('user').value, password: $('password').value, port,
+    onState, onFrame, onLeds,
+  });
+  session.connect();
+});
+
+$('disconnect').addEventListener('click', () => session && session.close());
+$('refresh').addEventListener('click', () => { if (session) { session.refresh(); canvas.focus(); } });
+$('fullscreen').addEventListener('click', () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen();
+  canvas.focus();
+});
+$('cad').addEventListener('click', () => {
+  if (!session) return;
+  for (const usage of [LEFT_CONTROL, LEFT_ALT, DELETE]) session.key(usage, true);
+  for (const usage of [DELETE, LEFT_ALT, LEFT_CONTROL]) session.key(usage, false);
+  canvas.focus();
+});
+
+// ---- keyboard: only while the screen has the focus ----
+
+canvas.addEventListener('keydown', event => {
+  if (!session) return;
+  const usage = usageFor(event.code);
+  if (!usage) return;
+  event.preventDefault();
+  if (event.repeat) return;                 // the server repeats held keys itself
+  held.add(usage);
+  session.key(usage, true);
+});
+
+canvas.addEventListener('keyup', event => {
+  if (!session) return;
+  const usage = usageFor(event.code);
+  if (!usage) return;
+  event.preventDefault();
+  held.delete(usage);
+  session.key(usage, false);
+});
+
+function releaseEverything() {
+  if (session) for (const usage of held) session.key(usage, false);
+  held.clear();
+  if (session && buttons) { buttons = 0; sendMouse(null, 0, 0, 0); }
+}
+canvas.addEventListener('blur', releaseEverything);
+window.addEventListener('blur', releaseEverything);
+
+// ---- mouse ----
+
+let position = { x: 0, y: 0 };
+
+function sendMouse(event, dx, dy, wheel) {
+  if (!session || session.state !== 'live') return;
+  if (document.pointerLockElement === canvas) {
+    session.mouse(MOUSE_RELATIVE, buttons, dx, dy, wheel);
+    return;
+  }
+  if (event) {
+    const box = canvas.getBoundingClientRect();
+    position = {
+      x: Math.max(0, Math.min(canvas.width - 1, Math.round((event.clientX - box.left) * canvas.width / box.width))),
+      y: Math.max(0, Math.min(canvas.height - 1, Math.round((event.clientY - box.top) * canvas.height / box.height))),
+    };
+  }
+  session.mouse(MOUSE_ABSOLUTE, buttons, position.x, position.y, wheel);
+}
+
+canvas.addEventListener('mousemove', event => {
+  const now = performance.now();
+  if (now - lastMouse < 25 && document.pointerLockElement !== canvas) return;     // about forty a second is plenty
+  lastMouse = now;
+  sendMouse(event, event.movementX, event.movementY, 0);
+});
+for (const type of ['mousedown', 'mouseup']) {
+  canvas.addEventListener(type, event => {
+    event.preventDefault();
+    canvas.focus();
+    buttons = event.buttons & 0x1F;         // the browser's bits are the switch's: left 1, right 2, middle 4
+    if (type === 'mousedown' && $('relative').checked && document.pointerLockElement !== canvas) {
+      canvas.requestPointerLock();
+      return;
+    }
+    sendMouse(event, 0, 0, 0);
+  });
+}
+canvas.addEventListener('wheel', event => {
+  event.preventDefault();
+  sendMouse(event, 0, 0, event.deltaY > 0 ? -1 : 1);
+}, { passive: false });
+canvas.addEventListener('contextmenu', event => event.preventDefault());
+$('relative').addEventListener('change', () => {
+  if (!$('relative').checked && document.pointerLockElement === canvas) document.exitPointerLock();
+});
+
+window.addEventListener('beforeunload', () => session && session.close());
+
+if (wanted.get('connect') === '1') $('login').requestSubmit();

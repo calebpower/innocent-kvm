@@ -142,12 +142,20 @@ still open as fallbacks, most likely for picture quality.
   after its inactivity timeout (15 minutes on the test unit), so the page has
   to either reconnect or the timeout has to be turned off.
 
+- The bridge and the page exist (`bridge/`, `web/`) and work together against a
+  stand-in for the switch (`web/test/fake-switch.js`): in a real browser, the
+  page logs in through the bridge, doing its own encryption, draws the picture
+  exactly, and its keys and mouse arrive. Not yet tried against the switch.
+- The JavaScript decoder turns a recording from the real unit into the same
+  picture, bit for bit, as the Python one, at about 6 ms for a full
+  1024 by 768 frame.
+
 ## Not yet checked
 
 - Two sessions on two ports at once. It needs two live servers; the test unit
   had one.
 - That the server's pointer follows the mouse messages. The switch accepts and
   acknowledges them.
+- The page and the bridge against the real switch.
 - Whether the bridge fits in the switch's free flash, and whether a program
-  built for it runs.
-- Decoding the video in a browser at a usable rate.
+  built for it runs. (Built for a PC it is about 30 kB.)

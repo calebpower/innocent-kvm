@@ -168,5 +168,28 @@ class Output(unittest.TestCase):
             Dvc15().write_png("unused.png")
 
 
+class SharedVectors(unittest.TestCase):
+    """The streams in tests/data/dvc-vectors.json, which the JavaScript decoder is tested against too."""
+
+    def test_every_frame_of_every_stream(self):
+        import json
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "dvc-vectors.json")
+        with open(path) as f:
+            streams = json.load(f)["streams"]
+        checked = 0
+        for stream in streams:
+            d, done = Dvc15(), 0
+            for frame in stream["frames"]:
+                for packet in stream["packets"][done:frame["after_packets"]]:
+                    finished = d.packet(bytes.fromhex(packet))
+                done = frame["after_packets"]
+                self.assertTrue(finished)
+                self.assertEqual((d.width, d.height), (stream["width"], stream["height"]))
+                self.assertEqual(d.pixels, frame["pixels"])
+                self.assertEqual(d.cursor, stream["width"] * stream["height"])
+                checked += 1
+        self.assertEqual(checked, 15)
+
+
 if __name__ == "__main__":
     unittest.main()

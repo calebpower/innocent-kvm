@@ -38,18 +38,35 @@ with the resolutions of its era.
 
 ## Status
 
-One thing works on a real DSR2020: `tools/avsp.py` logs in to the switch over
-its own remote-session protocol, shows the screen of the server on a port, and
-types on it, with no Java and no vendor code. See
-[notes/viewer-protocol.md](notes/viewer-protocol.md).
+It works from a browser, on the bench: a page that shows a port's screen and
+takes keyboard and mouse, with no Java and nothing of the vendor's. A small
+relay program sits between the browser and the switch.
 
-    python3 tools/avsp.py 192.168.1.182 15 screenshot port15.png
-    python3 tools/avsp.py 192.168.1.182 15 type 'uname -a'
+    make
+    make run SWITCH=192.168.1.182      # then open http://localhost:8080/
 
-The plan from here is a web page that does all the work in the browser, and a
-small relay that can later run on the switch itself, so that nothing but the
-switch is needed. [notes/design.md](notes/design.md) says what is being built,
-why, and what was decided when.
+No switch to hand? `make demo` runs the same page against a stand-in on your
+own machine. `make test` runs every test; none of them needs a switch or the
+firmware.
+
+What that needs: a C compiler, Node.js (for one library the page uses, and for
+the tests) and Python 3 (for the tests and the command-line tools).
+
+How it fits together, and why it is built this way, is in
+[notes/design.md](notes/design.md): the page does all the work in the browser,
+and the relay only passes bytes along, so that it can later run on the switch
+itself and nothing else is needed.
+
+| Part | Where | What it is |
+|---|---|---|
+| the page | `web/` | decodes the video, handles input, speaks the switch's session protocol |
+| the bridge | `bridge/` | one C file that relays WebSocket bytes to the switch and serves the page |
+| command-line client | `tools/avsp.py` | the same protocol from Python: a screenshot, or typing a line |
+
+Tried on a real DSR2020 so far: the Python client (screen, keyboard, mouse
+messages, an hour-long session). The page and the bridge have only been run
+against the stand-in and against a recording from the real unit; trying them on
+the switch is the next step.
 
 Beyond that, firmware analysis:
 
@@ -60,9 +77,6 @@ Beyond that, firmware analysis:
 
 See [notes/README.md](notes/README.md). The same firmware image serves the
 DSR1020 and DSR4020, so most of this should apply to them too.
-
-Tests: `python3 -m unittest discover -s tests`. They build their own data and
-need neither a switch nor the firmware.
 
 ## What is not here
 
@@ -92,5 +106,9 @@ firmware that you supply.
   [Blue Oak Model License 1.0.0](LICENSE.md).
 - Notes and documentation (`notes/`, and this file):
   [Creative Commons Attribution 4.0](notes/LICENSE).
+
+The page uses [forge](https://github.com/digitalbazaar/forge) for the old
+encryption the switch insists on. It is fetched by `make`, not kept in this
+repository, and is under its own licence (BSD 3-Clause or GPL 2.0).
 
 Copyright Caleb L. Power and contributors.
