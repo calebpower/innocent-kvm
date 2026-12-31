@@ -58,7 +58,8 @@ page goes with it.
 
 - Relays bytes between a browser connection (a WebSocket) and the two ports the
   switch's sessions use (2068 and 8192).
-- Written in plain C with no dependencies, from the first version, because of
+- Written in plain C with no dependencies (one planned exception: a small TLS
+  library, see "Where this is going"), from the first version, because of
   where it has to end up: the switch runs Linux 2.4 with a C library from 2003,
   has no scripting language, and its 16 MB of flash holds a 15 MB image.
 - The same program in both stages below. Only the address it relays to changes.
@@ -143,6 +144,7 @@ is unaffected.
 | 2026-12-30 | The aim is our own firmware, with nothing of the vendor's program kept: its security gaps are to be closed, not worked around. The page and bridge on the stock switch are the first stage of that, not the end. See "Where this is going". |
 | 2026-12-31 | Restated: the aim is a good HTML5 interface served by the switch itself. Replacing the vendor's program is not a goal; the row above went too far. The bridge and page move onto the switch and the vendor's program stays underneath. |
 | 2026-12-31 | The switch will always sit behind a WireGuard gateway. The pressure is browser compatibility, not security: the page must work in a current browser as it is; HTTPS on it is wanted if possible and comes after everything else works. |
+| 2026-12-31 | HTTPS is to be served by the bridge on the switch, not by a proxy at the gateway: the switch should be complete by itself, and some browser features need an HTTPS page. |
 | 2026-12-30 | When the bridge needs to know who is asking (first of all for management, on the switch), it asks for a login itself. No second helper program: firmware wants one program, and that program is the seed of our own. |
 
 ## Where this is going
@@ -175,6 +177,10 @@ What that takes:
    putting ours in its place is the likely way to be started without changing
    anything else.
 6. The page made good: it is the interface people will see.
+7. HTTPS from the bridge: a TLS library built in, the owner's certificate, and
+   the WebSocket paths over the same. To be measured when it exists: how long
+   a connection takes to open on a 266 MHz processor, and whether two video
+   streams still keep up through it.
 
 How it will be used (2026-12-31): never exposed to the internet, always behind a
 WireGuard gateway. The pressure is not security. It is that current browsers
@@ -183,10 +189,17 @@ will not talk to the old interface at all. So:
 - **The page must work in a current browser with nothing special done to it.**
   That is the whole point, and it is already true: the page is plain HTTP and
   WebSockets, and it does the switch's old encryption itself.
-- **Modern TLS on the page is wanted if it can be had, and is not the
-  priority.** Plain HTTP inside the WireGuard tunnel is acceptable. Later, the
-  bridge can serve HTTPS itself with a small TLS library built in and a
-  certificate the owner supplies, or a reverse proxy at the gateway can do it.
+- **The page is to be served over modern TLS, by the bridge itself.** The
+  owner's choice (2026-12-31), for two reasons: some things a browser only allows on
+  an HTTPS page (reading the clipboard, which a "paste into the server" button
+  needs), and the switch should be complete by itself, not dependent on a
+  proxy somewhere else. So the bridge gets a small TLS library built into it
+  and a certificate the owner supplies (one from a private certificate
+  authority makes browsers accept it without a warning). This is the one
+  exception to "no libraries" in the bridge, and it has to be a library that
+  builds for the switch: plain C, no dependencies of its own.
+  Until that is done, plain HTTP inside the WireGuard tunnel is acceptable.
+  It comes last in the order above because nothing else depends on it.
 
 What this leaves alone, on purpose: the vendor's program and its weaknesses on
 the management port. Anyone using the result should still keep the switch on a
