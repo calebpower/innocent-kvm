@@ -140,6 +140,46 @@ is unaffected.
 | 2026-12-29 | The page does the work and the bridge only relays, so that nothing is thrown away when the bridge moves onto the switch. |
 | 2026-12-29 | The vendor's program stays for now and is treated as replaceable. The hardware is what is being kept. |
 
+| 2026-12-30 | The aim is our own firmware, with nothing of the vendor's program kept: its security gaps are to be closed, not worked around. The page and bridge on the stock switch are the first stage of that, not the end. See "Where this is going". |
+| 2026-12-30 | When the bridge needs to know who is asking (first of all for management, on the switch), it asks for a login itself. No second helper program: firmware wants one program, and that program is the seed of our own. |
+
+## Where this is going
+
+The owner's aim (2026-12-30): replace the vendor's program entirely, and be able to
+update the result ourselves. Nothing of the vendor's software is worth keeping
+for its own sake.
+
+That settles several things:
+
+- **The vendor's program goes.** With it go its web server, its TLS 1.0, its
+  management port and that port's holes (an administrator with no password on
+  a default unit, an unchecked file transfer), the blank default password, and
+  the reflashing of modules without being asked.
+- **So nothing more gets built on top of its management protocol.** The page
+  reads the port list through it today, and that stays as long as the stock
+  program runs. Reboot, accounts and settings will be ours, in our program.
+- **The bridge becomes that program.** It already serves the page. It will
+  take over, one at a time, what the vendor's program does: logging people in,
+  switching the video matrix ([video-matrix.md](video-matrix.md)), talking to
+  the modules ([bdtp.md](bdtp.md), [module-messages.md](module-messages.md)),
+  and handing the digitizers' video to the page.
+- **The page keeps its decoder and its interface.** Its session adapter, the
+  part that speaks the vendor's protocol and its old encryption, is replaced by
+  a plain connection to our program over modern TLS.
+
+What stays the vendor's, because it is hardware in all but name: the three
+FPGA images, the kernel and its four drivers, the boot monitor (which is also
+the way back from a bad image), and the modules' own firmware.
+
+Not yet known, and needed before the vendor's program can go:
+
+- how its video gets from the digitizers to the network: the video FPGA's
+  registers and the DMA driver
+- what the local console's on-screen menu needs
+- everything else the program does quietly: fans, lights, the watchdog, the
+  power-unit port
+- a way to build programs for the switch, and a way onto it
+
 ## What changed since the first plan
 
 The plan of 2026-12-09 expected to throw away the switch's digital side and
