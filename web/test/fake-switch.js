@@ -83,6 +83,7 @@ export function startFakeSwitch({ sessionPort = 0, videoPort = 0, width = 320, h
     keys: [], mouse: [], logins: 0, confirms: 0, heartbeats: 0, closed: 0, messages: [],
     busy: false, pendingVideo: new Map(),
   };
+  const sessions = new Set();
   const bars = [0x7FFF, 0x7FE0, 0x03FF, 0x03E0, 0x7C1F, 0x7C00, 0x001F, 0x0000];
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) state.picture[y * width + x] = bars[Math.floor(x * 8 / width)];
   const paint = (x0, y0, w, h, color) => {
@@ -166,8 +167,10 @@ export function startFakeSwitch({ sessionPort = 0, videoPort = 0, width = 320, h
       }
     }
 
+    sessions.add(socket);
     socket.on('data', data => tls.process(data.toString('binary')));
     const finish = () => {
+      sessions.delete(socket);
       clearInterval(timer);
       if (mine) { state.busy = false; mine = false; state.closed += 1; }
       if (video) video.destroy();
@@ -208,6 +211,8 @@ export function startFakeSwitch({ sessionPort = 0, videoPort = 0, width = 320, h
       sessionPort: sessionServer.address().port,
       videoPort: videoServer.address().port,
       paint,
+      // What the real switch does to an idle session: it just closes it.
+      dropSessions: () => { for (const socket of sessions) socket.destroy(); },
       close: () => new Promise(done => { sessionServer.close(); videoServer.close(); setTimeout(done, 20); }),
     })));
   });

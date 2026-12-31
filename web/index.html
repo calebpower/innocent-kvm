@@ -10,8 +10,8 @@
 <header>
   <h1>innocent-kvm</h1>
   <form id="login" autocomplete="off">
-    <label>User <input id="user" name="user" value="Admin" size="10" spellcheck="false" autocapitalize="off"></label>
-    <label>Password <input id="password" name="password" type="password" size="10"></label>
+    <label>User <input id="user" name="user" value="Admin" size="9" spellcheck="false" autocapitalize="off"></label>
+    <label>Password <input id="password" name="password" type="password" size="9"></label>
     <fieldset id="ports" aria-label="Port"><legend>Port</legend></fieldset>
     <button id="connect" type="submit">Connect</button>
   </form>
@@ -29,6 +29,7 @@
   <span id="size"></span>
   <span id="leds" aria-label="Keyboard lights"><i id="led-num">Num</i><i id="led-caps">Caps</i><i id="led-scroll">Scroll</i></span>
   <span class="spacer"></span>
+  <label class="inline" title="If the switch drops the session, for instance after its idle timeout, connect again"><input id="stay" type="checkbox" checked> Stay connected</label>
   <label class="inline"><input id="relative" type="checkbox"> Capture the mouse</label>
   <button id="cad" type="button" disabled>Ctrl+Alt+Del</button>
   <button id="refresh" type="button" disabled>Redraw</button>

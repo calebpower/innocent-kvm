@@ -127,7 +127,9 @@ both connections. There is no logout message.
 - **Heartbeat.** `0x0400` on the session connection after five seconds without
   sending anything else. No reply comes back. Read; what the switch does
   without it has not been tried.
-- **Input.** The heartbeat does not count as activity. The switch has an
+- **Input.** (The page deals with this by connecting again when a working
+  session is dropped; see "Stay connected" in `web/js/app.js`.) The heartbeat
+  does not count as activity. The switch has an
   inactivity timeout for sessions (web interface, KVM session settings: it was
   enabled and set to 15 minutes on the unit), and a session that only watched
   was closed by the switch at 15 minutes, after one message of warning. A

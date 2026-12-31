@@ -15,12 +15,12 @@
 html, body { height: 100%; margin: 0; }
 body { display: flex; flex-direction: column; background: var(--ground); color: var(--text); }
 
-header, footer { display: flex; align-items: center; gap: 14px; padding: 8px 14px; background: var(--panel); flex-wrap: wrap; }
+header, footer { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--panel); flex-wrap: wrap; }
 header { border-bottom: 1px solid var(--line); }
 footer { border-top: 1px solid var(--line); color: var(--quiet); font-size: 13px; }
-h1 { font-size: 15px; font-weight: 600; margin: 0 10px 0 0; letter-spacing: .02em; }
+h1 { font-size: 15px; font-weight: 600; margin: 0 4px 0 0; letter-spacing: .02em; }
 
-form { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; flex: 1 1 0; min-width: 0; }
+form { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex: 1 1 0; min-width: 0; }
 label { color: var(--quiet); display: flex; align-items: center; gap: 6px; }
 label.inline { gap: 4px; }
 input[type=text], input:not([type]), input[type=password] {
@@ -32,7 +32,7 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; align-items: center;
 legend { float: left; color: var(--quiet); margin-right: 6px; padding: 0; }
 #ports input { position: absolute; opacity: 0; pointer-events: none; }
 #ports span {
-  display: inline-block; min-width: 26px; text-align: center; padding: 3px 0; border: 1px solid var(--line);
+  display: inline-block; min-width: 24px; text-align: center; padding: 3px 0; border: 1px solid var(--line);
   border-radius: 4px; color: var(--quiet); cursor: pointer; font-variant-numeric: tabular-nums;
 }
 #ports input:checked + span { background: var(--accent); border-color: var(--accent); color: #0b1016; font-weight: 600; }

@@ -16,6 +16,10 @@ let drawQueued = false;
 const held = new Set();       // keys currently down, so they can be released if focus is lost
 let buttons = 0;
 let lastMouse = 0;
+let wasLive = false;          // the session now ending did show a picture
+let askedToClose = false;
+let retries = 0;              // reconnections in a row that did not reach a picture
+const MAX_RETRIES = 3;
 
 // ---- the list of ports ----
 
@@ -53,12 +57,26 @@ function onState(state, detail) {
     held.clear();
     $('connect').disabled = false;
     if (document.pointerLockElement === canvas) document.exitPointerLock();
-    notice(detail === 'closed' ? 'Disconnected' : 'Connection ended', detail === 'closed' ? 'Pick a port and connect.' : detail);
+    // The switch closes a session nobody has typed into for a while (15 minutes
+    // by default). If this one was working and nobody asked for it to end, open
+    // it again, a few times at most: a wrong password must not be tried forever.
+    const again = !askedToClose && $('stay').checked && (wasLive || retries > 0) && retries < MAX_RETRIES;
+    wasLive = false;
+    if (again) {
+      retries += 1;
+      notice('Reconnecting', detail);
+      setTimeout(() => { if (!session && !askedToClose) start(); }, 1500 * retries);
+    } else {
+      retries = 0;
+      notice(askedToClose ? 'Disconnected' : 'Connection ended', askedToClose ? 'Pick a port and connect.' : detail);
+    }
   } else if (state === 'no signal') {
     notice('No signal', detail);
   } else if (WORDS[state]) {
     notice(...WORDS[state]);
   } else if (live) {
+    wasLive = true;
+    retries = 0;
     canvas.focus();
   }
 }
@@ -98,7 +116,13 @@ function draw() {
 
 $('login').addEventListener('submit', event => {
   event.preventDefault();
+  retries = 0;
+  start();
+});
+
+function start() {
   if (session) return;
+  askedToClose = false;
   if (!globalThis.forge) {
     notice('A file is missing', 'web/vendor/forge.min.js was not found. Run "npm install && npm run vendor" in the web folder.');
     return;
@@ -115,9 +139,12 @@ $('login').addEventListener('submit', event => {
     onState, onFrame, onLeds,
   });
   session.connect();
-});
+}
 
-$('disconnect').addEventListener('click', () => session && session.close());
+$('disconnect').addEventListener('click', () => {
+  askedToClose = true;
+  if (session) session.close();
+});
 $('refresh').addEventListener('click', () => { if (session) { session.refresh(); canvas.focus(); } });
 $('fullscreen').addEventListener('click', () => {
   if (document.fullscreenElement) document.exitFullscreen();
