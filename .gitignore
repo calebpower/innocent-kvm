@@ -11,3 +11,6 @@
 /notes/main_app.strings.txt
 
 __pycache__/
+/bridge/bridge
+/web/vendor/
+node_modules/
