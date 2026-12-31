@@ -4,7 +4,9 @@ What is being built and why: [design.md](design.md). How the switch is
 managed (settings, the module list, a reboot): [management-protocol.md](management-protocol.md),
 read from the firmware; its reading side has been tried on a real unit. What is on the
 circuit board, from photographs: [board.md](board.md). How video gets from the
-digitizers to the network: [video-path.md](video-path.md). How the switch's own
+digitizers to the network: [video-path.md](video-path.md). Everything else the
+vendor's program does, and what a replacement must not leave out:
+[program-duties.md](program-duties.md). How the switch's own
 remote sessions work, which is what the design rests on:
 [viewer-protocol.md](viewer-protocol.md). The rest of this page, and the files
 it links to, describe the firmware and the hardware underneath.

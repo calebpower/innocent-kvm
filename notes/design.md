@@ -178,9 +178,14 @@ Not yet known, and needed before the vendor's program can go:
   the program only moves bytes, which is the easy case. The hard part is
   setting up the two digitizer chips (Genesis gmZAN3SL): about forty functions
   and their tables, or a rewrite from that chip's data sheet
-- what the local console's on-screen menu needs
-- everything else the program does quietly: fans, lights, the watchdog, the
-  power-unit port
+- ~~what the local console needs, and everything else the program does
+  quietly~~ Now read from the firmware ([program-duties.md](program-duties.md)).
+  The essential duties are few: load the FPGAs, poll the module links, bring
+  up the network. There are no fans, temperatures or power supplies to look
+  after in software. The watchdog is the kernel's and is armed only by the
+  program that opens it, so a replacement started at boot has none to feed;
+  one started on a live unit after stopping the vendor's program has 120
+  seconds to take it over
 - a way to build programs for the switch, and a way onto it
 
 ## What changed since the first plan
