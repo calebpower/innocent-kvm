@@ -26,8 +26,27 @@ file. Both load at `0x10000000`, so the marking matters.
   (upgrade status 3, succeeded)
 - the security mode object: this unit is in mode 1, "trust all"
 
-Not tried: TLS, a login with a name, any set, file transfer, the keep-alive,
-and what the "trust all" mode lets an unnamed TLS client do.
+Later the same day, with a small TLS 1.0 client written for the purpose
+(`tools/tls_rc4.py`; current TLS libraries no longer have RC4 at all):
+
+- the session set-up message is answered in clear with status 0, and a TLS
+  handshake with `RC4-MD5` then succeeds; the switch asks for a client
+  certificate and accepts an empty list
+- **the "trust all" reading is right.** On this unit, a client on the network
+  that switches to TLS and logs in with an empty name and password can read
+  what the anonymous login is refused: the inactivity timeout (15), the login
+  timeout (30), the address, gateway and DHCP setting. No account, no
+  password and no certificate were involved.
+- **and it can write.** From that same login, setting `D.1.7.0` to 2 was
+  answered with status 0 and the switch rebooted: its ports stopped answering
+  13 seconds later and all were back 61 seconds after the request (the web
+  server first, at 52 seconds). The modules came back online by themselves.
+
+So on a unit in its default security mode, anyone who can reach TCP 3211 is
+an administrator. Keep that port away from any network you do not trust.
+
+Not tried: a login with a name, any other set, file transfer, the keep-alive,
+and a unit in "secure" mode.
 
 ## Summary
 

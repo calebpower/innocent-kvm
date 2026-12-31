@@ -72,8 +72,14 @@ not relay that port blindly, or every browser that reaches the bridge would be
 an administrator. For the two session ports this does not arise, because the
 switch asks for a password there wherever the connection comes from.
 
+It is worse than that on a unit left in its default security mode: there, a
+client anywhere on the network that asks for TLS becomes an administrator with
+an empty login. This was tried on the bench unit on 2026-12-30 and it is so.
+The switch's passwords do not protect its management port.
+
 How the page will reach the management protocol is therefore not decided yet.
-(Read from the firmware on 2026-12-30; nothing has been tried.)
+What is decided: the documentation has to tell people to keep port 3211 off
+any network they do not trust.
 
 ## Two stages
 
