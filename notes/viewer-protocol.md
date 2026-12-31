@@ -110,6 +110,7 @@ The status byte says why. Seen on the unit:
 | 5 | channel not found | a port with no module, or with a module that is offline |
 | 6 | in use, and the caller may take it over | a second session to a port that already has one, by the same user |
 | 8 | all channels in use | a third session while two others were open: the DSR2020 has two digitizers |
+| 13 | channel upgrade in progress | a port whose module the switch was reflashing: the module had arrived with firmware 02.00.05.01, newer than the 02.00.03.04 the switch carries, and the switch started replacing it without being asked ([module-messages.md](module-messages.md)) |
 
 Read: 1 and 2 are a wrong user name and a wrong password, 4 is in use, and
 there are further codes for sharing, exclusive use

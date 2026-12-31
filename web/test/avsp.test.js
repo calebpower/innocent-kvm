@@ -43,6 +43,8 @@ test('login status and refusals', () => {
   assert.throws(() => avsp.parseLoginStatus(new Uint8Array(2)), avsp.AvspError);
   assert.match(avsp.refusal(5), /nothing is connected/);
   assert.match(avsp.refusal(6), /in use/);
+  assert.match(avsp.refusal(8), /channels are in use/);
+  assert.match(avsp.refusal(13), /updating the firmware.*do not unplug/);
   assert.match(avsp.refusal(99), /status 99/);
 });
 

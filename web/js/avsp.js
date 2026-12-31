@@ -33,8 +33,8 @@ export const VIDEO_DVC15 = 0x81;
 export const VIDEO_BIND_STATUS = 0x84;
 export const VIDEO_STOPPED = 0x85;
 
-// Why a login was refused. Codes 5 and 6 were seen on a real unit; the rest
-// are read from the vendor's viewer.
+// Why a login was refused. Codes 5, 6, 8 and 13 were seen on a real unit; the
+// rest are read from the vendor's viewer.
 export const LOGIN_REFUSALS = {
   1: 'unknown user name',
   2: 'wrong password',
@@ -47,6 +47,9 @@ export const LOGIN_REFUSALS = {
   9: 'this account may not do that',
   10: 'the account is locked out',
   11: 'the port is in use at the local console (it can be taken over)',
+  12: 'the port is in exclusive use at the local console',
+  13: 'the switch is updating the firmware of the module on this port; wait for it to finish, and do not unplug the module',
+  14: 'the port is in exclusive use by another user',
 };
 
 export class AvspError extends Error {}
